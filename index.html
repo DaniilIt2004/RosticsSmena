@@ -56,6 +56,16 @@
         tbody tr.shift-row { cursor: pointer; transition: background 0.15s; }
         tbody tr.shift-row:hover { background: rgba(128, 128, 128, 0.08); }
         tbody tr.shift-row:active { background: rgba(128, 128, 128, 0.15); }
+        @keyframes garlandRowPulse {
+            0%   { background-color: rgba(239, 68, 68, 0.24); box-shadow: inset 0 0 14px rgba(239, 68, 68, 0.45); }
+            25%  { background-color: rgba(251, 191, 36, 0.24); box-shadow: inset 0 0 14px rgba(251, 191, 36, 0.45); }
+            50%  { background-color: rgba(52, 211, 153, 0.24); box-shadow: inset 0 0 14px rgba(52, 211, 153, 0.45); }
+            75%  { background-color: rgba(96, 165, 250, 0.24); box-shadow: inset 0 0 14px rgba(96, 165, 250, 0.45); }
+            100% { background-color: rgba(239, 68, 68, 0.24); box-shadow: inset 0 0 14px rgba(239, 68, 68, 0.45); }
+        }
+        tbody tr.shift-row.garland-highlight {
+            animation: garlandRowPulse 1.8s ease-in-out infinite;
+        }
         .edit-hint { font-size: 11px; color: var(--gray); text-align: center; margin-bottom: 10px; }
         .rest-badge { font-weight: 600; color: var(--text); display: block; }
         .time-badge { font-size: 11px; color: var(--gray); display: block; }
@@ -141,7 +151,7 @@
         </div>
 
         <div id="viewCalendar" class="card hidden">
-            <div class="edit-hint">💡 Нажми на рабочий день для правки или на выходной — чтобы добавить смену</div>
+            <div class="edit-hint">💡 Нажми на рабочий день, чтобы найти смену в списке, или на выходной — чтобы добавить</div>
             <div id="calSummary" class="cal-summary"></div>
             <div id="calGrid" class="cal-grid"></div>
         </div>
@@ -254,6 +264,8 @@
         let nightConfig = JSON.parse(localStorage.getItem('rostics_night_cfg')) || { percent: 30, start: '22:00', end: '06:00', separate: false };
         let cloudConfig = JSON.parse(localStorage.getItem('rostics_cloud_cfg')) || { token: '', gistId: '' };
         let shifts = JSON.parse(localStorage.getItem('rostics_shifts_v2')) || [];
+        let highlightedDate = null;
+        let highlightTimer = null;
 
         const API_URL = ['https://', 'api.', 'github.', 'com/gists/'].join('');
         let isSyncing = false;
@@ -415,6 +427,20 @@
             if (tab !== 'add') render();
         }
 
+        function jumpToDateInSchedule(dateStr) {
+            highlightedDate = dateStr;
+            switchTab('schedule');
+            if (highlightTimer) clearTimeout(highlightTimer);
+            const firstRow = document.querySelector(`tr.shift-row[data-date="${dateStr}"]`);
+            if (firstRow) {
+                firstRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+            highlightTimer = setTimeout(() => {
+                highlightedDate = null;
+                document.querySelectorAll('tr.shift-row.garland-highlight').forEach(el => el.classList.remove('garland-highlight'));
+            }, 6000);
+        }
+
         function isMinuteNight(mod, nStartMin, nEndMin) { if (nStartMin === nEndMin) return false; if (nStartMin < nEndMin) return mod >= nStartMin && mod < nEndMin; return mod >= nStartMin || mod < nEndMin; }
 
         function calculateShiftDetails(startStr, endStr, lunchMins) {
@@ -500,7 +526,7 @@
                 if (dayShifts && dayShifts.length) {
                     const sumH = +dayShifts.reduce((acc, x) => acc + x.totalHours, 0).toFixed(1);
                     const hasNight = dayShifts.some(x => x.nightHours > 0) ? ' 🌙' : '';
-                    grid.innerHTML += `<div class="cal-cell work${isToday}" onclick="openEditModal(${dayShifts[0].id})"><div class="cal-day">${d}</div><div class="cal-info">${sumH}ч${hasNight}</div></div>`;
+                    grid.innerHTML += `<div class="cal-cell work${isToday}" onclick="jumpToDateInSchedule('${dateStr}')"><div class="cal-day">${d}</div><div class="cal-info">${sumH}ч${hasNight}</div></div>`;
                 } else {
                     grid.innerHTML += `<div class="cal-cell${isToday}" onclick="dateInput.value='${dateStr}';switchTab('add')"><div class="cal-day">${d}</div><div class="cal-off">вых</div></div>`;
                 }
@@ -519,7 +545,10 @@
                 totalH += s.totalHours; totalGrossAll += sp.full; totalNightBonusGross += sp.nBonus;
                 if (selectedMonth === '2026-12') { if (dayOfMonth <= 15) part1 += finalMoney; else if (dayOfMonth <= 25) part2 += finalMoney; else part3 += finalMoney; } else { if (dayOfMonth <= 15) part1 += finalMoney; else part2 += finalMoney; }
                 const formattedDate = s.date.split('-').reverse().slice(0, 2).join('.'), nightBadge = s.nightHours > 0 ? `<div class="night-tag">🌙 Ночь: ${s.nightHours} ч</div>` : '';
-                const tr = document.createElement('tr'); tr.className = 'shift-row'; tr.onclick = () => openEditModal(s.id);
+                const tr = document.createElement('tr');
+                tr.className = 'shift-row' + (highlightedDate === s.date ? ' garland-highlight' : '');
+                tr.dataset.date = s.date;
+                tr.onclick = () => openEditModal(s.id);
                 tr.innerHTML = `<td><span class="rest-badge">${s.restaurant}</span></td><td><b>${formattedDate}</b><span class="time-badge">${s.startTime}–${s.endTime}</span>${nightBadge}</td><td>${s.totalHours} ч</td><td class="money-cell">${finalMoney.toLocaleString('ru-RU')} ₽</td><td><button class="del-btn" onclick="deleteShift(${s.id}, event)">✕</button></td>`;
                 tbody.appendChild(tr);
             });
