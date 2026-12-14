@@ -220,16 +220,23 @@
             if (payload.bonusConfig) {
                 bonusConfig = payload.bonusConfig;
                 localStorage.setItem('rostics_bonus_cfg', JSON.stringify(bonusConfig));
+                document.getElementById('bonusEnabled').checked = !!bonusConfig.enabled;
+                document.getElementById('bonusType').value = bonusConfig.type || 'fixed';
+                renderTierInputs();
             }
             if (payload.nightConfig) {
                 nightConfig = payload.nightConfig;
                 localStorage.setItem('rostics_night_cfg', JSON.stringify(nightConfig));
+                document.getElementById('nightBonusPct').value = nightConfig.percent;
+                document.getElementById('nightStart').value = nightConfig.start;
+                document.getElementById('nightEnd').value = nightConfig.end;
             }
             if (payload.prefs) {
-                if (payload.prefs.rest !== undefined) { restInput.value = payload.prefs.rest; localStorage.setItem('rostics_rest', payload.prefs.rest); }
-                if (payload.prefs.rate !== undefined) { rateInput.value = payload.prefs.rate; localStorage.setItem('rostics_rate', payload.prefs.rate); }
-                if (payload.prefs.lunch !== undefined) { lunchInput.value = payload.prefs.lunch; localStorage.setItem('rostics_lunch', payload.prefs.lunch); }
-                if (payload.prefs.tax !== undefined) { taxCheck.checked = payload.prefs.tax; localStorage.setItem('rostics_tax', payload.prefs.tax); }
+                const rIn = document.getElementById('restaurantInput'), rtIn = document.getElementById('hourlyRate'), lIn = document.getElementById('lunchMinutes'), tCh = document.getElementById('taxCheck');
+                if (payload.prefs.rest !== undefined && rIn) { rIn.value = payload.prefs.rest; localStorage.setItem('rostics_rest', payload.prefs.rest); }
+                if (payload.prefs.rate !== undefined && rtIn) { rtIn.value = payload.prefs.rate; localStorage.setItem('rostics_rate', payload.prefs.rate); }
+                if (payload.prefs.lunch !== undefined && lIn) { lIn.value = payload.prefs.lunch; localStorage.setItem('rostics_lunch', payload.prefs.lunch); }
+                if (payload.prefs.tax !== undefined && tCh) { tCh.checked = !!payload.prefs.tax; localStorage.setItem('rostics_tax', payload.prefs.tax); }
             }
         }
     }
@@ -276,7 +283,12 @@
                 shifts: shifts,
                 bonusConfig: bonusConfig,
                 nightConfig: nightConfig,
-                prefs: { rest: restInput.value, rate: rateInput.value, lunch: lunchInput.value, tax: taxCheck.checked }
+                prefs: {
+                    rest: document.getElementById('restaurantInput').value,
+                    rate: document.getElementById('hourlyRate').value,
+                    lunch: document.getElementById('lunchMinutes').value,
+                    tax: document.getElementById('taxCheck').checked
+                }
             };
             const res = await fetch(API_URL + cloudConfig.gistId, {
                 method: 'PATCH',
@@ -288,7 +300,6 @@
         } catch (e) { setSyncStatus('⚠️'); }
         isSyncing = false;
     }
-
     async function manualSync() {
         cloudConfig.token = document.getElementById('ghToken').value.trim();
         cloudConfig.gistId = document.getElementById('ghGistId').value.trim();
@@ -306,8 +317,8 @@
     }
 
     function openSettingsModal() {
-        document.getElementById('bonusEnabled').checked = bonusConfig.enabled;
-        document.getElementById('bonusType').value = bonusConfig.type;
+        document.getElementById('bonusEnabled').checked = !!bonusConfig.enabled;
+        document.getElementById('bonusType').value = bonusConfig.type || 'fixed';
         renderTierInputs();
         document.getElementById('nightBonusPct').value = nightConfig.percent;
         document.getElementById('nightStart').value = nightConfig.start;
@@ -367,6 +378,7 @@
             else await pushToCloud();
         }
     }
+
     function calcMonthlyBonus(totalHours, totalGrossMoney) {
         if (!bonusConfig.enabled || !bonusConfig.tiers.length) return 0;
         let matched = null;
@@ -394,7 +406,6 @@
     restInput.addEventListener('change', () => saveSettings(true));
     rateInput.addEventListener('change', () => saveSettings(true));
     lunchInput.addEventListener('change', () => saveSettings(true));
-
     function switchTab(tab) {
         document.getElementById('viewAdd').classList.toggle('hidden', tab !== 'add');
         document.getElementById('viewSchedule').classList.toggle('hidden', tab !== 'schedule');
