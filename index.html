@@ -5,19 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Мои смены — Ростикс</title>
     <style>
-        /* Базовая (обычная) тема */
         :root { --red: #e4002b; --red-light: #ff1a45; --red-dark: #b80022; --bg: #f4f4f6; --card: #ffffff; --text: #222222; --gray: #666666; --border: #e2e8f0; --input-bg: #ffffff; --money: #16a34a; --night-bg: #1e293b; --night-text: #f8fafc; --night-border: transparent; --del-bg: #fee2e2; --del-text: #dc2626; --del-border: transparent; --th-color: #666666; }
-        
-        /* Новогодняя тёмная тема */
-        body.ny { --red: #7f1d28; --red-light: #9e2a38; --red-dark: #4c0d15; --bg: #070a11; --card: rgba(19, 27, 44, 0.88); --text: #f1f5f9; --gray: #94a3b8; --border: #243044; --input-bg: #0c121e; --money: #6ee7b7; --night-bg: #1e293b; --night-text: #7dd3fc; --night-border: rgba(56, 189, 248, 0.3); --del-bg: rgba(159, 18, 57, 0.2); --del-text: #fda4af; --del-border: rgba(253, 164, 175, 0.25); --th-color: #fbbf24; }
-
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 16px 14px 40px; min-height: 100vh; position: relative; overflow-x: hidden; transition: background 0.3s, color 0.3s; }
+        body.ny { --red: #7f1d28; --red-light: #9e2a38; --red-dark: #4c0d15; --bg: #070a11; --card: rgba(19, 27, 44, 0.92); --text: #f1f5f9; --gray: #94a3b8; --border: #243044; --input-bg: #0c121e; --money: #6ee7b7; --night-bg: #1e293b; --night-text: #7dd3fc; --night-border: rgba(56, 189, 248, 0.3); --del-bg: rgba(159, 18, 57, 0.2); --del-text: #fda4af; --del-border: rgba(253, 164, 175, 0.25); --th-color: #fbbf24; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 16px 14px 75px; min-height: 100vh; position: relative; overflow-x: hidden; transition: background 0.3s, color 0.3s; }
         body.ny { background: radial-gradient(circle at top, #152038 0%, #070a11 100%); padding-top: 28px; }
-
         #snowCanvas, .garland { display: none; }
         body.ny #snowCanvas { display: block; position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
         body.ny .garland { display: flex; position: fixed; top: -6px; left: 0; width: 100%; justify-content: space-around; pointer-events: none; z-index: 10; }
-        
         .bulb { width: 11px; height: 15px; border-radius: 50% 50% 50% 50% / 35% 35% 65% 65%; position: relative; animation: glow 2.2s infinite alternate; }
         .bulb::before { content: ''; position: absolute; top: -4px; left: 3px; width: 5px; height: 5px; background: #222; border-radius: 2px; }
         .bulb:nth-child(4n+1) { background: #ef4444; box-shadow: 0 3px 12px #ef4444; animation-delay: 0s; }
@@ -25,42 +19,34 @@
         .bulb:nth-child(4n+3) { background: #34d399; box-shadow: 0 3px 12px #34d399; animation-delay: 1.2s; }
         .bulb:nth-child(4n+4) { background: #60a5fa; box-shadow: 0 3px 12px #60a5fa; animation-delay: 1.8s; }
         @keyframes glow { 0% { opacity: 0.35; transform: scale(0.92); } 100% { opacity: 1; transform: scale(1.05); } }
-
         .container { position: relative; z-index: 2; max-width: 680px; margin: 0 auto; }
         .header { background: linear-gradient(145deg, var(--red) 0%, var(--red-dark) 100%); color: #fff; padding: 18px; border-radius: 18px; margin-bottom: 14px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18); border: 1px solid rgba(255, 255, 255, 0.15); position: relative; overflow: hidden; }
         body.ny .header::after { content: '❄️'; position: absolute; right: -10px; bottom: -15px; font-size: 75px; opacity: 0.07; pointer-events: none; }
-        
         .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; }
         .header h1 { margin: 0; font-size: 18px; font-weight: 700; }
         .header-controls { display: flex; align-items: center; gap: 6px; }
-        
         .theme-btn { background: rgba(0, 0, 0, 0.25); color: #fff; border: 1px solid rgba(255, 255, 255, 0.2); width: 32px; height: 32px; border-radius: 9px; font-size: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }
         .month-select { background: rgba(0, 0, 0, 0.25); color: #fff; border: 1px solid rgba(255, 255, 255, 0.2); padding: 6px 8px; border-radius: 9px; font-size: 13px; font-weight: 600; height: 32px; }
         .month-select option { color: var(--text); background: var(--input-bg); }
-        
         .stats-main { display: flex; justify-content: space-around; background: rgba(0, 0, 0, 0.2); padding: 12px; border-radius: 12px; margin-bottom: 10px; text-align: center; }
         .stat-box div:first-child { font-size: 12px; opacity: 0.9; }
-        .stat-box div:last-child { font-size: 20px; font-weight: 700; margin-top: 2px; }
-        
+        .stat-box div:last-child { font-size: 20px; font-weight: bold; margin-top: 2px; }
         .payouts-box { display: flex; flex-direction: column; gap: 6px; font-size: 13px; background: rgba(0, 0, 0, 0.15); padding: 10px 12px; border-radius: 10px; }
         .payout-line { display: flex; justify-content: space-between; align-items: center; }
         .payout-date { font-size: 11px; opacity: 0.85; display: block; }
-        
+        .bonus-pill { display: inline-block; background: rgba(251, 191, 36, 0.25); color: #fde047; border: 1px solid rgba(251, 191, 36, 0.4); font-size: 10px; padding: 1px 6px; border-radius: 6px; margin-left: 4px; font-weight: 600; }
         .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
         .tab-btn { flex: 1; padding: 12px; border: 1px solid var(--border); border-radius: 12px; font-size: 15px; font-weight: 600; background: var(--card); color: var(--gray); cursor: pointer; transition: 0.2s; }
         .tab-btn.active { background: linear-gradient(145deg, var(--red) 0%, var(--red-dark) 100%); color: #fff; border-color: transparent; }
-        
         .card { background: var(--card); backdrop-filter: blur(8px); padding: 16px; border-radius: 18px; margin-bottom: 14px; box-shadow: 0 4px 16px rgba(0,0,0,0.08); border: 1px solid var(--border); }
         .row { display: flex; gap: 10px; margin-bottom: 12px; }
         .col { flex: 1; }
         label { display: block; font-size: 12px; color: var(--gray); margin-bottom: 4px; }
-        input[type="text"], input[type="number"], input[type="date"], input[type="time"] { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 10px; font-size: 15px; box-sizing: border-box; background: var(--input-bg); color: var(--text); }
-        body.ny input { color-scheme: dark; }
-        
+        input[type="text"], input[type="number"], input[type="date"], input[type="time"], select.form-select { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 10px; font-size: 15px; box-sizing: border-box; background: var(--input-bg); color: var(--text); }
+        body.ny input, body.ny select.form-select { color-scheme: dark; }
         .checkbox-row { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; font-size: 14px; cursor: pointer; color: var(--text); }
         .checkbox-row input { width: 18px; height: 18px; accent-color: var(--red); }
         .btn-add { width: 100%; background: linear-gradient(145deg, var(--red) 0%, var(--red-dark) 100%); color: #fff; border: none; padding: 14px; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; }
-        
         .table-wrap { overflow-x: auto; }
         table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
         th { color: var(--th-color); font-weight: 600; padding: 8px 4px; border-bottom: 1px solid var(--border); font-size: 12px; }
@@ -70,7 +56,17 @@
         .night-tag { background: var(--night-bg); color: var(--night-text); border: 1px solid var(--night-border); font-size: 10px; padding: 2px 5px; border-radius: 4px; display: inline-block; margin-top: 3px; }
         .money-cell { font-weight: 700; color: var(--money); white-space: nowrap; }
         .del-btn { background: var(--del-bg); color: var(--del-text); border: 1px solid var(--del-border); padding: 6px 8px; border-radius: 6px; font-size: 12px; cursor: pointer; }
-        .hidden { display: none; }
+        .hidden { display: none !important; }
+        .settings-fab { position: fixed; bottom: 18px; left: 18px; width: 46px; height: 46px; border-radius: 50%; background: linear-gradient(145deg, var(--red) 0%, var(--red-dark) 100%); color: #fff; border: 1px solid rgba(255, 255, 255, 0.25); font-size: 20px; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 20; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.35); transition: transform 0.2s; }
+        .settings-fab:active { transform: scale(0.92); }
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); backdrop-filter: blur(4px); z-index: 30; display: flex; align-items: center; justify-content: center; padding: 16px; }
+        .modal-card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 18px; width: 100%; max-width: 440px; max-height: 85vh; overflow-y: auto; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+        .modal-header h2 { margin: 0; font-size: 17px; }
+        .close-modal { background: none; border: none; color: var(--gray); font-size: 22px; cursor: pointer; padding: 0 4px; }
+        .tier-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+        .tier-row input { padding: 8px; font-size: 14px; }
+        .btn-sec { width: 100%; background: transparent; border: 1px dashed var(--gray); color: var(--text); padding: 10px; border-radius: 10px; font-size: 13px; cursor: pointer; margin-bottom: 14px; }
     </style>
 </head>
 <body class="ny">
@@ -125,8 +121,34 @@
     </div>
 </div>
 
+<button class="settings-fab" onclick="openBonusModal()" title="Настройка премии">⚙️</button>
+
+<div id="bonusModal" class="modal-overlay hidden" onclick="if(event.target===this)closeBonusModal()">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h2>⚙️ Настройка премии (на 7-е число)</h2>
+            <button class="close-modal" onclick="closeBonusModal()">✕</button>
+        </div>
+        <label class="checkbox-row">
+            <input type="checkbox" id="bonusEnabled"> Учитывать премию за часы
+        </label>
+        <div class="row">
+            <div class="col">
+                <label>Тип расчёта премии</label>
+                <select id="bonusType" class="form-select" onchange="renderTierInputs()">
+                    <option value="fixed">Фиксированная сумма (₽)</option>
+                    <option value="per_hour">Доплата за каждый час (+₽/ч)</option>
+                    <option value="percent">Процент от заработка за месяц (%)</option>
+                </select>
+            </div>
+        </div>
+        <label style="margin-bottom:8px;">Пороги выработки за месяц (сработает максимальный достигнутый):</label>
+        <div id="tiersContainer"></div>
+        <button class="btn-sec" onclick="addTierRow()">+ Добавить порог часов</button>
+        <button class="btn-add" onclick="saveBonusConfig()">Сохранить настройки</button>
+    </div>
+</div>
 <script>
-    // Управление темой (Новогодняя / Обычная)
     let isNY = localStorage.getItem('rostics_ny_theme') !== 'false';
     function applyTheme() {
         document.body.classList.toggle('ny', isNY);
@@ -140,7 +162,6 @@
     }
     applyTheme();
 
-    // Гирлянда и снег
     const garlandBox = document.getElementById('garlandBox');
     const bulbCount = Math.max(12, Math.floor(window.innerWidth / 38));
     for (let i = 0; i < bulbCount; i++) {
@@ -167,14 +188,9 @@
         if (isNY) {
             ctx.clearRect(0, 0, width, height);
             for (let f of flakes) {
-                ctx.save();
-                ctx.translate(f.x, f.y);
-                ctx.rotate(f.angle);
-                ctx.font = `${f.size}px sans-serif`;
-                ctx.fillStyle = `rgba(226, 241, 255, ${f.alpha})`;
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.fillText(f.char, 0, 0);
+                ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.angle);
+                ctx.font = `${f.size}px sans-serif`; ctx.fillStyle = `rgba(226, 241, 255, ${f.alpha})`;
+                ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(f.char, 0, 0);
                 ctx.restore();
                 f.y += f.speed; f.sway += 0.015; f.angle += f.spin; f.x += Math.sin(f.sway) * 0.6;
                 if (f.y > height + 15) { f.y = -15; f.x = Math.random() * width; }
@@ -183,6 +199,81 @@
         requestAnimationFrame(drawSnow);
     }
     drawSnow();
+
+    let bonusConfig = JSON.parse(localStorage.getItem('rostics_bonus_cfg')) || {
+        enabled: false,
+        type: 'fixed',
+        tiers: [{ hours: 120, val: 2000 }, { hours: 160, val: 4000 }]
+    };
+
+    function openBonusModal() {
+        document.getElementById('bonusEnabled').checked = bonusConfig.enabled;
+        document.getElementById('bonusType').value = bonusConfig.type;
+        renderTierInputs();
+        document.getElementById('bonusModal').classList.remove('hidden');
+    }
+
+    function closeBonusModal() {
+        document.getElementById('bonusModal').classList.add('hidden');
+    }
+
+    function renderTierInputs() {
+        const container = document.getElementById('tiersContainer');
+        const unit = document.getElementById('bonusType').value === 'percent' ? '%' : '₽';
+        container.innerHTML = '';
+        bonusConfig.tiers.forEach((t, idx) => {
+            const div = document.createElement('div');
+            div.className = 'tier-row';
+            div.innerHTML = `<span style="font-size:13px;white-space:nowrap;">От</span><input type="number" class="t-hours" value="${t.hours}" placeholder="Часов"><span style="font-size:13px;white-space:nowrap;">ч →</span><input type="number" class="t-val" value="${t.val}" placeholder="${unit}"><button class="del-btn" onclick="removeTier(${idx})">✕</button>`;
+            container.appendChild(div);
+        });
+    }
+
+    function addTierRow() {
+        syncTiersFromDOM();
+        bonusConfig.tiers.push({ hours: 100, val: 1000 });
+        renderTierInputs();
+    }
+
+    function removeTier(idx) {
+        syncTiersFromDOM();
+        bonusConfig.tiers.splice(idx, 1);
+        renderTierInputs();
+    }
+
+    function syncTiersFromDOM() {
+        const rows = document.querySelectorAll('#tiersContainer .tier-row');
+        const arr = [];
+        rows.forEach(r => {
+            const h = parseFloat(r.querySelector('.t-hours').value) || 0;
+            const v = parseFloat(r.querySelector('.t-val').value) || 0;
+            if (h > 0) arr.push({ hours: h, val: v });
+        });
+        bonusConfig.tiers = arr;
+    }
+    function saveBonusConfig() {
+        syncTiersFromDOM();
+        bonusConfig.enabled = document.getElementById('bonusEnabled').checked;
+        bonusConfig.type = document.getElementById('bonusType').value;
+        bonusConfig.tiers.sort((a, b) => a.hours - b.hours);
+        localStorage.setItem('rostics_bonus_cfg', JSON.stringify(bonusConfig));
+        closeBonusModal();
+        render();
+    }
+
+    function calcMonthlyBonus(totalHours, totalGrossMoney) {
+        if (!bonusConfig.enabled || !bonusConfig.tiers.length) return 0;
+        let matched = null;
+        for (let t of bonusConfig.tiers) {
+            if (totalHours >= t.hours) matched = t;
+        }
+        if (!matched) return 0;
+        if (bonusConfig.type === 'fixed') return matched.val;
+        if (bonusConfig.type === 'per_hour') return matched.val * totalHours;
+        if (bonusConfig.type === 'percent') return totalGrossMoney * (matched.val / 100);
+        return 0;
+    }
+
     let shifts = JSON.parse(localStorage.getItem('rostics_shifts_v2')) || [];
     const restInput = document.getElementById('restaurantInput');
     const rateInput = document.getElementById('hourlyRate');
@@ -220,10 +311,8 @@
     function calculateShiftDetails(startStr, endStr, lunchMins) {
         const [sh, sm] = startStr.split(':').map(Number);
         const [eh, em] = endStr.split(':').map(Number);
-        let startMin = sh * 60 + sm;
-        let endMin = eh * 60 + em;
+        let startMin = sh * 60 + sm, endMin = eh * 60 + em;
         if (endMin <= startMin) endMin += 24 * 60;
-
         let totalMins = endMin - startMin;
         if (totalMins <= lunchMins) return null;
 
@@ -232,29 +321,17 @@
             let minuteOfDay = m % (24 * 60);
             if (minuteOfDay >= 22 * 60 || minuteOfDay < 6 * 60) nightMins++;
         }
-
         let dayMins = totalMins - nightMins;
-        if (dayMins >= lunchMins) {
-            dayMins -= lunchMins;
-        } else {
-            let remLunch = lunchMins - dayMins;
-            dayMins = 0;
-            nightMins = Math.max(0, nightMins - remLunch);
-        }
+        if (dayMins >= lunchMins) dayMins -= lunchMins;
+        else { let rem = lunchMins - dayMins; dayMins = 0; nightMins = Math.max(0, nightMins - rem); }
 
-        return {
-            totalHours: +((dayMins + nightMins) / 60).toFixed(2),
-            dayHours: +(dayMins / 60).toFixed(2),
-            nightHours: +(nightMins / 60).toFixed(2)
-        };
+        return { totalHours: +((dayMins + nightMins) / 60).toFixed(2), dayHours: +(dayMins / 60).toFixed(2), nightHours: +(nightMins / 60).toFixed(2) };
     }
 
     function addShift() {
         const restaurant = restInput.value.trim() || 'Ростикс';
-        const date = dateInput.value;
-        const rate = parseFloat(rateInput.value);
-        const startTime = document.getElementById('startTime').value;
-        const endTime = document.getElementById('endTime').value;
+        const date = dateInput.value, rate = parseFloat(rateInput.value);
+        const startTime = document.getElementById('startTime').value, endTime = document.getElementById('endTime').value;
         const lunch = parseInt(lunchInput.value) || 0;
 
         if (!date || !rate || !startTime || !endTime) return alert('Заполни дату, ставку и время работы!');
@@ -265,7 +342,6 @@
         shifts.push({ id: Date.now(), restaurant, date, startTime, endTime, totalHours: calc.totalHours, nightHours: calc.nightHours, grossMoney });
         shifts.sort((a, b) => new Date(b.date) - new Date(a.date));
         localStorage.setItem('rostics_shifts_v2', JSON.stringify(shifts));
-        
         updateMonthOptions();
         switchTab('schedule');
     }
@@ -279,9 +355,7 @@
     }
 
     function updateMonthOptions() {
-        const currentSelected = monthFilter.value;
-        const months = new Set();
-        const now = new Date();
+        const currentSelected = monthFilter.value, months = new Set(), now = new Date();
         months.add(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`);
         shifts.forEach(s => months.add(s.date.slice(0, 7)));
 
@@ -290,8 +364,7 @@
         Array.from(months).sort().reverse().forEach(m => {
             const [y, mon] = m.split('-');
             const opt = document.createElement('option');
-            opt.value = m;
-            opt.innerText = `${monthNames[parseInt(mon) - 1]} ${y}`;
+            opt.value = m; opt.innerText = `${monthNames[parseInt(mon) - 1]} ${y}`;
             monthFilter.appendChild(opt);
         });
         if (currentSelected && Array.from(months).includes(currentSelected)) monthFilter.value = currentSelected;
@@ -303,13 +376,11 @@
     }
 
     function render() {
-        const selectedMonth = monthFilter.value;
-        const applyTax = taxCheck.checked;
-        const tbody = document.getElementById('scheduleBody');
-        const payoutsContainer = document.getElementById('payoutsContainer');
+        const selectedMonth = monthFilter.value, applyTax = taxCheck.checked;
+        const tbody = document.getElementById('scheduleBody'), payoutsContainer = document.getElementById('payoutsContainer');
         tbody.innerHTML = '';
 
-        let totalH = 0, totalM = 0, part1 = 0, part2 = 0, part3 = 0;
+        let totalH = 0, totalGross = 0, part1 = 0, part2 = 0, part3 = 0;
         const filteredShifts = shifts.filter(s => s.date.startsWith(selectedMonth));
 
         if (filteredShifts.length === 0) {
@@ -319,8 +390,7 @@
         filteredShifts.forEach(s => {
             const finalMoney = Math.round(applyTax ? s.grossMoney * 0.87 : s.grossMoney);
             const dayOfMonth = parseInt(s.date.split('-')[2]);
-            totalH += s.totalHours;
-            totalM += finalMoney;
+            totalH += s.totalHours; totalGross += s.grossMoney;
 
             if (selectedMonth === '2026-12') {
                 if (dayOfMonth <= 15) part1 += finalMoney;
@@ -333,19 +403,22 @@
 
             const formattedDate = s.date.split('-').reverse().slice(0, 2).join('.');
             const nightBadge = s.nightHours > 0 ? `<div class="night-tag">🌙 Ночь: ${s.nightHours} ч</div>` : '';
-
             const tr = document.createElement('tr');
             tr.innerHTML = `<td><span class="rest-badge">${s.restaurant}</span></td><td><b>${formattedDate}</b><span class="time-badge">${s.startTime}–${s.endTime}</span>${nightBadge}</td><td>${s.totalHours} ч</td><td class="money-cell">${finalMoney.toLocaleString('ru-RU')} ₽</td><td><button class="del-btn" onclick="deleteShift(${s.id})">✕</button></td>`;
             tbody.appendChild(tr);
         });
 
+        const rawBonus = calcMonthlyBonus(totalH, totalGross);
+        const netBonus = Math.round(applyTax ? rawBonus * 0.87 : rawBonus);
+        const bonusTag = netBonus > 0 ? `<span class="bonus-pill">+премия ${netBonus.toLocaleString('ru-RU')} ₽</span>` : '';
+
         document.getElementById('totalHours').innerText = +totalH.toFixed(2) + ' ч';
-        document.getElementById('totalMoney').innerText = totalM.toLocaleString('ru-RU') + ' ₽';
+        document.getElementById('totalMoney').innerText = (part1 + part2 + part3 + netBonus).toLocaleString('ru-RU') + ' ₽';
 
         if (selectedMonth === '2026-12') {
-            payoutsContainer.innerHTML = `<div class="payout-line"><span>22 декабря <span class="payout-date">за 1–15 дек</span></span><b>${part1.toLocaleString('ru-RU')} ₽</b></div><div class="payout-line"><span>30 декабря <span class="payout-date">за 16–25 дек</span></span><b>${part2.toLocaleString('ru-RU')} ₽</b></div><div class="payout-line"><span>11 января <span class="payout-date">за 26–31 дек</span></span><b>${part3.toLocaleString('ru-RU')} ₽</b></div>`;
+            payoutsContainer.innerHTML = `<div class="payout-line"><span>22 декабря <span class="payout-date">за 1–15 дек</span></span><b>${part1.toLocaleString('ru-RU')} ₽</b></div><div class="payout-line"><span>30 декабря <span class="payout-date">за 16–25 дек</span></span><b>${part2.toLocaleString('ru-RU')} ₽</b></div><div class="payout-line"><span>11 января ${bonusTag}<span class="payout-date">за 26–31 дек</span></span><b>${(part3 + netBonus).toLocaleString('ru-RU')} ₽</b></div>`;
         } else {
-            payoutsContainer.innerHTML = `<div class="payout-line"><span>Аванс (22 ${getMonthNameGen(selectedMonth, 0)}) <span class="payout-date">за 1–15 число</span></span><b>${part1.toLocaleString('ru-RU')} ₽</b></div><div class="payout-line"><span>Зарплата (7 ${getMonthNameGen(selectedMonth, 1)}) <span class="payout-date">за 16–31 число</span></span><b>${part2.toLocaleString('ru-RU')} ₽</b></div>`;
+            payoutsContainer.innerHTML = `<div class="payout-line"><span>Аванс (22 ${getMonthNameGen(selectedMonth, 0)}) <span class="payout-date">за 1–15 число</span></span><b>${part1.toLocaleString('ru-RU')} ₽</b></div><div class="payout-line"><span>Зарплата (7 ${getMonthNameGen(selectedMonth, 1)}) ${bonusTag}<span class="payout-date">за 16–31 число</span></span><b>${(part2 + netBonus).toLocaleString('ru-RU')} ₽</b></div>`;
         }
     }
 
