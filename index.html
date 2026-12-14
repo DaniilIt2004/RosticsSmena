@@ -353,6 +353,29 @@
         bonusConfig.tiers = arr;
     }
 
+    function recalculateAllShifts(oldPct) {
+        const oldMult = 1 + ((isNaN(oldPct) ? 30 : oldPct) / 100);
+        const newMult = 1 + (nightConfig.percent / 100);
+        const defaultLunch = parseInt(document.getElementById('lunchMinutes').value) || 30;
+        const fallbackRate = parseFloat(document.getElementById('hourlyRate').value) || 315;
+
+        shifts.forEach(s => {
+            const oldDayH = Math.max(0, s.totalHours - (s.nightHours || 0));
+            const effectiveHours = oldDayH + ((s.nightHours || 0) * oldMult);
+            const rate = s.rate || (effectiveHours > 0 ? (s.grossMoney / effectiveHours) : fallbackRate);
+            s.rate = +rate.toFixed(2);
+
+            const lunch = s.lunch !== undefined ? s.lunch : (s.totalHours <= 5.5 ? 0 : defaultLunch);
+            const calc = calculateShiftDetails(s.startTime, s.endTime, lunch);
+            if (calc) {
+                s.totalHours = calc.totalHours;
+                s.nightHours = calc.nightHours;
+                s.grossMoney = (calc.dayHours * rate) + (calc.nightHours * rate * newMult);
+            }
+        });
+        localStorage.setItem('rostics_shifts_v2', JSON.stringify(shifts));
+    }
+
     async function saveAllSettings() {
         syncTiersFromDOM();
         bonusConfig.enabled = document.getElementById('bonusEnabled').checked;
@@ -360,11 +383,14 @@
         bonusConfig.tiers.sort((a, b) => a.hours - b.hours);
         localStorage.setItem('rostics_bonus_cfg', JSON.stringify(bonusConfig));
 
+        const oldPct = nightConfig.percent;
         const pct = parseFloat(document.getElementById('nightBonusPct').value);
         nightConfig.percent = isNaN(pct) ? 30 : pct;
         nightConfig.start = document.getElementById('nightStart').value || '22:00';
         nightConfig.end = document.getElementById('nightEnd').value || '06:00';
         localStorage.setItem('rostics_night_cfg', JSON.stringify(nightConfig));
+
+        recalculateAllShifts(oldPct);
 
         const prevToken = cloudConfig.token, prevGist = cloudConfig.gistId;
         cloudConfig.token = document.getElementById('ghToken').value.trim();
@@ -448,7 +474,7 @@
 
         const nightMult = 1 + (nightConfig.percent / 100);
         const grossMoney = (calc.dayHours * rate) + (calc.nightHours * rate * nightMult);
-        shifts.push({ id: Date.now(), restaurant, date, startTime, endTime, totalHours: calc.totalHours, nightHours: calc.nightHours, grossMoney });
+        shifts.push({ id: Date.now(), restaurant, date, startTime, endTime, totalHours: calc.totalHours, nightHours: calc.nightHours, grossMoney, rate, lunch });
         shifts.sort((a, b) => new Date(b.date) - new Date(a.date));
         localStorage.setItem('rostics_shifts_v2', JSON.stringify(shifts));
         updateMonthOptions();
