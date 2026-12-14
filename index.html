@@ -342,7 +342,7 @@
         });
     }
 
-    function addTierRow() { syncTiersFromDOM(); bonusConfig.tiers.push({ hours: 100, val: 1000 }); renderTierInputs(); }
+    function addTierRow() { syncTiersFromDOM(); bonusConfig.tiers.push({ hours: 40, val: 1000 }); renderTierInputs(); }
     function removeTier(idx) { syncTiersFromDOM(); bonusConfig.tiers.splice(idx, 1); renderTierInputs(); }
     function syncTiersFromDOM() {
         const arr = [];
@@ -356,16 +356,22 @@
     function recalculateAllShifts(oldPct) {
         const oldMult = 1 + ((isNaN(oldPct) ? 30 : oldPct) / 100);
         const newMult = 1 + (nightConfig.percent / 100);
-        const defaultLunch = parseInt(document.getElementById('lunchMinutes').value) || 30;
-        const fallbackRate = parseFloat(document.getElementById('hourlyRate').value) || 315;
+        const currentRate = parseFloat(document.getElementById('hourlyRate').value) || 315;
 
         shifts.forEach(s => {
             const oldDayH = Math.max(0, s.totalHours - (s.nightHours || 0));
             const effectiveHours = oldDayH + ((s.nightHours || 0) * oldMult);
-            const rate = s.rate || (effectiveHours > 0 ? (s.grossMoney / effectiveHours) : fallbackRate);
-            s.rate = +rate.toFixed(2);
+            const rate = s.rate || (effectiveHours > 0 ? Math.round(s.grossMoney / effectiveHours) : currentRate);
+            s.rate = rate;
 
-            const lunch = s.lunch !== undefined ? s.lunch : (s.totalHours <= 5.5 ? 0 : defaultLunch);
+            const [sh, sm] = s.startTime.split(':').map(Number), [eh, em] = s.endTime.split(':').map(Number);
+            let sMin = sh * 60 + sm, eMin = eh * 60 + em;
+            if (eMin <= sMin) eMin += 1440;
+            const rawSpanHours = (eMin - sMin) / 60;
+            const inferredLunch = Math.max(0, Math.round((rawSpanHours - s.totalHours) * 60));
+            const lunch = s.lunch !== undefined ? s.lunch : inferredLunch;
+            s.lunch = lunch;
+
             const calc = calculateShiftDetails(s.startTime, s.endTime, lunch);
             if (calc) {
                 s.totalHours = calc.totalHours;
