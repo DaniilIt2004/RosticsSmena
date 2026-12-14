@@ -37,8 +37,8 @@
         .payout-date { font-size: 11px; opacity: 0.85; display: block; }
         .bonus-pill { display: inline-block; background: rgba(251, 191, 36, 0.25); color: #fde047; border: 1px solid rgba(251, 191, 36, 0.4); font-size: 10px; padding: 1px 6px; border-radius: 6px; margin-left: 4px; font-weight: 600; }
         .night-pill { display: inline-block; background: rgba(56, 189, 248, 0.22); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.4); font-size: 10px; padding: 1px 6px; border-radius: 6px; margin-left: 4px; font-weight: 600; }
-        .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
-        .tab-btn { flex: 1; padding: 12px; border: 1px solid var(--border); border-radius: 12px; font-size: 15px; font-weight: 600; background: var(--card); color: var(--gray); cursor: pointer; transition: 0.2s; }
+        .tabs { display: flex; gap: 6px; margin-bottom: 14px; }
+        .tab-btn { flex: 1; padding: 11px 6px; border: 1px solid var(--border); border-radius: 12px; font-size: 13px; font-weight: 600; background: var(--card); color: var(--gray); cursor: pointer; transition: 0.2s; white-space: nowrap; }
         .tab-btn.active { background: linear-gradient(145deg, var(--red) 0%, var(--red-dark) 100%); color: #fff; border-color: transparent; }
         .card { background: var(--card); backdrop-filter: blur(8px); padding: 16px; border-radius: 18px; margin-bottom: 14px; box-shadow: 0 4px 16px rgba(0,0,0,0.08); border: 1px solid var(--border); }
         .row { display: flex; gap: 10px; margin-bottom: 12px; }
@@ -56,13 +56,25 @@
         tbody tr.shift-row { cursor: pointer; transition: background 0.15s; }
         tbody tr.shift-row:hover { background: rgba(128, 128, 128, 0.08); }
         tbody tr.shift-row:active { background: rgba(128, 128, 128, 0.15); }
-        .edit-hint { font-size: 11px; color: var(--gray); text-align: center; margin-bottom: 8px; }
+        .edit-hint { font-size: 11px; color: var(--gray); text-align: center; margin-bottom: 10px; }
         .rest-badge { font-weight: 600; color: var(--text); display: block; }
         .time-badge { font-size: 11px; color: var(--gray); display: block; }
         .night-tag { background: var(--night-bg); color: var(--night-text); border: 1px solid var(--night-border); font-size: 10px; padding: 2px 5px; border-radius: 4px; display: inline-block; margin-top: 3px; }
         .money-cell { font-weight: 700; color: var(--money); white-space: nowrap; }
         .del-btn { background: var(--del-bg); color: var(--del-text); border: 1px solid var(--del-border); padding: 6px 8px; border-radius: 6px; font-size: 12px; cursor: pointer; }
         .hidden { display: none !important; }
+        .cal-summary { display: flex; justify-content: space-around; background: var(--input-bg); border: 1px solid var(--border); border-radius: 12px; padding: 10px; margin-bottom: 12px; font-size: 13px; text-align: center; }
+        .cal-summary b { display: block; font-size: 16px; margin-top: 2px; }
+        .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+        .cal-wd { text-align: center; font-size: 11px; font-weight: 700; color: var(--gray); padding-bottom: 4px; }
+        .cal-cell { min-height: 54px; border-radius: 10px; border: 1px solid var(--border); background: var(--input-bg); padding: 5px 3px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; cursor: pointer; transition: transform 0.1s; }
+        .cal-cell:active { transform: scale(0.95); }
+        .cal-cell.empty { background: transparent; border-color: transparent; cursor: default; }
+        .cal-cell.work { background: linear-gradient(145deg, var(--red) 0%, var(--red-dark) 100%); color: #fff; border-color: rgba(255,255,255,0.2); }
+        .cal-cell.today { box-shadow: 0 0 0 2px #fbbf24; }
+        .cal-day { font-size: 13px; font-weight: 700; }
+        .cal-info { font-size: 10px; opacity: 0.92; text-align: center; line-height: 1.15; }
+        .cal-off { font-size: 10px; color: var(--gray); opacity: 0.65; }
         .settings-fab { position: fixed; bottom: 18px; left: 18px; width: 46px; height: 46px; border-radius: 50%; background: linear-gradient(145deg, var(--red) 0%, var(--red-dark) 100%); color: #fff; border: 1px solid rgba(255, 255, 255, 0.25); font-size: 20px; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 20; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.35); }
         .modal-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); backdrop-filter: blur(4px); z-index: 30; display: flex; align-items: center; justify-content: center; padding: 16px; }
         .modal-card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 18px; width: 100%; max-width: 440px; max-height: 85vh; overflow-y: auto; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); }
@@ -96,10 +108,10 @@
             </div>
             <div id="payoutsContainer" class="payouts-box"></div>
         </div>
-
         <div class="tabs">
-            <button id="tabAdd" class="tab-btn active" onclick="switchTab('add')">+ Новая смена</button>
-            <button id="tabSchedule" class="tab-btn" onclick="switchTab('schedule')">📅 График смен</button>
+            <button id="tabAdd" class="tab-btn active" onclick="switchTab('add')">+ Смена</button>
+            <button id="tabSchedule" class="tab-btn" onclick="switchTab('schedule')">📋 Список</button>
+            <button id="tabCalendar" class="tab-btn" onclick="switchTab('calendar')">🗓 Календарь</button>
         </div>
 
         <div id="viewAdd" class="card">
@@ -126,7 +138,14 @@
                 </table>
             </div>
         </div>
+
+        <div id="viewCalendar" class="card hidden">
+            <div class="edit-hint">💡 Нажми на рабочий день для правки или на выходной — чтобы добавить смену</div>
+            <div id="calSummary" class="cal-summary"></div>
+            <div id="calGrid" class="cal-grid"></div>
+        </div>
     </div>
+
     <button class="settings-fab" onclick="openSettingsModal()" title="Настройки">⚙️</button>
 
     <div id="editShiftModal" class="modal-overlay hidden">
@@ -195,6 +214,7 @@
             <button class="btn-add" onclick="saveAllSettings()">Сохранить настройки</button>
         </div>
     </div>
+
     <script>
         let isNY = localStorage.getItem('rostics_ny_theme') !== 'false';
         function applyTheme() {
@@ -228,6 +248,7 @@
             requestAnimationFrame(drawSnow);
         }
         drawSnow();
+
         let bonusConfig = JSON.parse(localStorage.getItem('rostics_bonus_cfg')) || { enabled: false, type: 'fixed', tiers: [{ hours: 120, val: 2000 }, { hours: 160, val: 4000 }] };
         let nightConfig = JSON.parse(localStorage.getItem('rostics_night_cfg')) || { percent: 30, start: '22:00', end: '06:00', separate: false };
         let cloudConfig = JSON.parse(localStorage.getItem('rostics_cloud_cfg')) || { token: '', gistId: '' };
@@ -382,89 +403,21 @@
         restInput.addEventListener('change', () => saveSettings(true)); rateInput.addEventListener('change', () => saveSettings(true)); lunchInput.addEventListener('change', () => saveSettings(true));
 
         function switchTab(tab) {
-            document.getElementById('viewAdd').classList.toggle('hidden', tab !== 'add'); document.getElementById('viewSchedule').classList.toggle('hidden', tab !== 'schedule');
-            document.getElementById('tabAdd').classList.toggle('active', tab === 'add'); document.getElementById('tabSchedule').classList.toggle('active', tab === 'schedule');
-            if (tab === 'schedule') render();
+            document.getElementById('viewAdd').classList.toggle('hidden', tab !== 'add');
+            document.getElementById('viewSchedule').classList.toggle('hidden', tab !== 'schedule');
+            document.getElementById('viewCalendar').classList.toggle('hidden', tab !== 'calendar');
+            document.getElementById('tabAdd').classList.toggle('active', tab === 'add');
+            document.getElementById('tabSchedule').classList.toggle('active', tab === 'schedule');
+            document.getElementById('tabCalendar').classList.toggle('active', tab === 'calendar');
+            if (tab !== 'add') render();
         }
-        function isMinuteNight(mod, nStartMin, nEndMin) { if (nStartMin === nEndMin) return false; if (nStartMin < nEndMin) return mod >= nStartMin && mod < nEndMin; return mod >= nStartMin || mod < nEndMin; }
-
-        function calculateShiftDetails(startStr, endStr, lunchMins) {
-            const [sh, sm] = startStr.split(':').map(Number), [eh, em] = endStr.split(':').map(Number);
-            let startMin = sh * 60 + sm, endMin = eh * 60 + em; if (endMin <= startMin) endMin += 24 * 60;
-            let totalMins = endMin - startMin; if (totalMins <= lunchMins) return null;
-            const [nsh, nsm] = nightConfig.start.split(':').map(Number), [neh, nem] = nightConfig.end.split(':').map(Number);
-            const nStartMin = nsh * 60 + nsm, nEndMin = neh * 60 + nem;
-            let nightMins = 0; for (let m = startMin; m < endMin; m++) { if (isMinuteNight(m % 1440, nStartMin, nEndMin)) nightMins++; }
-            let dayMins = totalMins - nightMins;
-            if (dayMins >= lunchMins) dayMins -= lunchMins; else { let rem = lunchMins - dayMins; dayMins = 0; nightMins = Math.max(0, nightMins - rem); }
-            return { totalHours: +((dayMins + nightMins) / 60).toFixed(2), dayHours: +(dayMins / 60).toFixed(2), nightHours: +(nightMins / 60).toFixed(2) };
-        }
-
-        function addShift() {
-            const restaurant = restInput.value.trim() || 'Ростикс', date = dateInput.value, rate = parseFloat(rateInput.value), startTime = document.getElementById('startTime').value, endTime = document.getElementById('endTime').value, lunch = parseInt(lunchInput.value) || 0;
-            if (!date || !rate || !startTime || !endTime) return alert('Заполни дату, ставку и время работы!');
-            const calc = calculateShiftDetails(startTime, endTime, lunch); if (!calc) return alert('Время смены меньше времени обеда!');
-            const baseGross = calc.totalHours * rate, nightBonusGross = calc.nightHours * rate * (nightConfig.percent / 100);
-            shifts.push({ id: Date.now(), restaurant, date, startTime, endTime, totalHours: calc.totalHours, nightHours: calc.nightHours, grossMoney: baseGross + nightBonusGross, baseGross, nightBonusGross, rate, lunch });
-            shifts.sort((a, b) => new Date(b.date) - new Date(a.date)); localStorage.setItem('rostics_shifts_v2', JSON.stringify(shifts));
-            updateMonthOptions(); switchTab('schedule'); pushToCloud();
-        }
-
-        function openEditModal(id) {
-            const s = shifts.find(item => item.id === id); if (!s) return;
-            const { rate, lunch } = getShiftRateAndLunch(s, nightConfig.percent);
-            document.getElementById('editShiftId').value = s.id; document.getElementById('editRest').value = s.restaurant; document.getElementById('editDate').value = s.date;
-            document.getElementById('editRate').value = rate; document.getElementById('editStart').value = s.startTime; document.getElementById('editEnd').value = s.endTime; document.getElementById('editLunch').value = lunch;
-            document.getElementById('editShiftModal').classList.remove('hidden');
-        }
-        function closeEditModal() { document.getElementById('editShiftModal').classList.add('hidden'); }
-
-        function saveEditedShift() {
-            const id = Number(document.getElementById('editShiftId').value), idx = shifts.findIndex(item => item.id === id); if (idx === -1) return;
-            const restaurant = document.getElementById('editRest').value.trim() || 'Ростикс', date = document.getElementById('editDate').value, rate = parseFloat(document.getElementById('editRate').value), startTime = document.getElementById('editStart').value, endTime = document.getElementById('editEnd').value, lunch = parseInt(document.getElementById('editLunch').value) || 0;
-            if (!date || !rate || !startTime || !endTime) return alert('Заполни дату, ставку и время работы!');
-            const calc = calculateShiftDetails(startTime, endTime, lunch); if (!calc) return alert('Время смены меньше времени обеда!');
-            const baseGross = calc.totalHours * rate, nightBonusGross = calc.nightHours * rate * (nightConfig.percent / 100);
-            shifts[idx] = { ...shifts[idx], restaurant, date, startTime, endTime, totalHours: calc.totalHours, nightHours: calc.nightHours, grossMoney: baseGross + nightBonusGross, baseGross, nightBonusGross, rate, lunch };
-            shifts.sort((a, b) => new Date(b.date) - new Date(a.date)); localStorage.setItem('rostics_shifts_v2', JSON.stringify(shifts));
-            closeEditModal(); updateMonthOptions(); render(); pushToCloud();
-        }
-
-        function deleteShift(id, event) { if (event) event.stopPropagation(); if (!confirm('Удалить эту смену?')) return; shifts = shifts.filter(s => s.id !== id); localStorage.setItem('rostics_shifts_v2', JSON.stringify(shifts)); updateMonthOptions(); render(); pushToCloud(); }
-
-        function updateMonthOptions() {
-            const currentSelected = monthFilter.value, months = new Set(), now = new Date();
-            months.add(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`); shifts.forEach(s => months.add(s.date.slice(0, 7)));
-            const monthNames = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
-            monthFilter.innerHTML = '';
-            Array.from(months).sort().reverse().forEach(m => { const [y, mon] = m.split('-'), opt = document.createElement('option'); opt.value = m; opt.innerText = `${monthNames[parseInt(mon) - 1]} ${y}`; monthFilter.appendChild(opt); });
-            if (currentSelected && Array.from(months).includes(currentSelected)) monthFilter.value = currentSelected;
-        }
-
-        function getMonthNameGen(yearMonth, offset) { const names = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря']; return names[(parseInt(yearMonth.split('-')[1]) - 1 + offset) % 12]; }
-
-        function getShiftParts(s) {
-            const mult = 1 + (nightConfig.percent / 100), oldDayH = Math.max(0, s.totalHours - (s.nightHours || 0)), effH = oldDayH + ((s.nightHours || 0) * mult);
-            const rate = s.rate || (effH > 0 ? Math.round(s.grossMoney / effH) : 315), base = s.baseGross !== undefined ? s.baseGross : (s.totalHours * rate), nBonus = s.nightBonusGross !== undefined ? s.nightBonusGross : Math.max(0, s.grossMoney - base);
-            return { base, nBonus, full: base + nBonus };
-        }
-
-        function render() {
-            const selectedMonth = monthFilter.value, applyTax = taxCheck.checked, isNightSep = !!nightConfig.separate, tbody = document.getElementById('scheduleBody'), payoutsContainer = document.getElementById('payoutsContainer');
-            tbody.innerHTML = '';
-            let totalH = 0, totalGrossAll = 0, totalNightBonusGross = 0, part1 = 0, part2 = 0, part3 = 0;
-            const filteredShifts = shifts.filter(s => s.date.startsWith(selectedMonth));
-            if (filteredShifts.length === 0) tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#94a3b8; padding:20px;">За этот месяц смен пока нет</td></tr>';
-
-            filteredShifts.forEach(s => {
-                const sp = getShiftParts(s), shiftGross = isNightSep ? sp.base : sp.full, finalMoney = Math.round(applyTax ? shiftGross * 0.87 : shiftGross), dayOfMonth = parseInt(s.date.split('-')[2]);
-                totalH += s.totalHours; totalGrossAll += sp.full; totalNightBonusGross += sp.nBonus;
-                if (selectedMonth === '2026-12') { if (dayOfMonth <= 15) part1 += finalMoney; else if (dayOfMonth <= 25) part2 += finalMoney; else part3 += finalMoney; } else { if (dayOfMonth <= 15) part1 += finalMoney; else part2 += finalMoney; }
                 const formattedDate = s.date.split('-').reverse().slice(0, 2).join('.'), nightBadge = s.nightHours > 0 ? `<div class="night-tag">🌙 Ночь: ${s.nightHours} ч</div>` : '';
                 const tr = document.createElement('tr'); tr.className = 'shift-row'; tr.onclick = () => openEditModal(s.id);
                 tr.innerHTML = `<td><span class="rest-badge">${s.restaurant}</span></td><td><b>${formattedDate}</b><span class="time-badge">${s.startTime}–${s.endTime}</span>${nightBadge}</td><td>${s.totalHours} ч</td><td class="money-cell">${finalMoney.toLocaleString('ru-RU')} ₽</td><td><button class="del-btn" onclick="deleteShift(${s.id}, event)">✕</button></td>`;
                 tbody.appendChild(tr);
             });
+
+            renderCalendar(selectedMonth, filteredShifts);
 
             const rawBonus = calcMonthlyBonus(totalH, totalGrossAll), netBonus = Math.round(applyTax ? rawBonus * 0.87 : rawBonus), netNightBonus = isNightSep ? Math.round(applyTax ? totalNightBonusGross * 0.87 : totalNightBonusGross) : 0;
             const bonusTag = netBonus > 0 ? `<span class="bonus-pill">+премия ${netBonus.toLocaleString('ru-RU')} ₽</span>` : '', nightTag = netNightBonus > 0 ? `<span class="night-pill">+ночные ${netNightBonus.toLocaleString('ru-RU')} ₽</span>` : '', extra7th = netBonus + netNightBonus;
