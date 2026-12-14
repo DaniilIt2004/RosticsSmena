@@ -21,7 +21,7 @@
         @keyframes glow { 0% { opacity: 0.35; transform: scale(0.92); } 100% { opacity: 1; transform: scale(1.05); } }
         .container { position: relative; z-index: 2; max-width: 680px; margin: 0 auto; }
         .header { background: linear-gradient(145deg, var(--red) 0%, var(--red-dark) 100%); color: #fff; padding: 18px; border-radius: 18px; margin-bottom: 14px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18); border: 1px solid rgba(255, 255, 255, 0.15); position: relative; overflow: hidden; }
-        body.ny .header::after { content: '\2744'; position: absolute; right: -10px; bottom: -15px; font-size: 75px; opacity: 0.07; pointer-events: none; }
+        body.ny .header::after { content: '¼4'; position: absolute; right: -10px; bottom: -15px; font-size: 75px; opacity: 0.07; pointer-events: none; }
         .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; }
         .header h1 { margin: 0; font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
         .sync-dot { font-size: 11px; background: rgba(0,0,0,0.25); padding: 2px 6px; border-radius: 6px; font-weight: normal; }
@@ -108,6 +108,7 @@
             </div>
             <div id="payoutsContainer" class="payouts-box"></div>
         </div>
+
         <div class="tabs">
             <button id="tabAdd" class="tab-btn active" onclick="switchTab('add')">+ Смена</button>
             <button id="tabSchedule" class="tab-btn" onclick="switchTab('schedule')">📋 Список</button>
@@ -295,6 +296,7 @@
             } catch (e) { setSyncStatus('⚠️'); }
             isSyncing = false;
         }
+
         async function pushToCloud() {
             if (!cloudConfig.token || !cloudConfig.gistId) return;
             isSyncing = true; setSyncStatus('⏳');
@@ -352,6 +354,7 @@
             document.querySelectorAll('#tiersContainer .tier-row').forEach(r => { const h = parseFloat(r.querySelector('.t-hours').value) || 0, v = parseFloat(r.querySelector('.t-val').value) || 0; if (h > 0) arr.push({ hours: h, val: v }); });
             bonusConfig.tiers = arr;
         }
+
         function getShiftRateAndLunch(s, oldPct) {
             const oldMult = 1 + ((isNaN(oldPct) ? nightConfig.percent : oldPct) / 100);
             const currentRate = parseFloat(document.getElementById('hourlyRate').value) || 315;
@@ -411,6 +414,110 @@
             document.getElementById('tabCalendar').classList.toggle('active', tab === 'calendar');
             if (tab !== 'add') render();
         }
+
+        function isMinuteNight(mod, nStartMin, nEndMin) { if (nStartMin === nEndMin) return false; if (nStartMin < nEndMin) return mod >= nStartMin && mod < nEndMin; return mod >= nStartMin || mod < nEndMin; }
+
+        function calculateShiftDetails(startStr, endStr, lunchMins) {
+            const [sh, sm] = startStr.split(':').map(Number), [eh, em] = endStr.split(':').map(Number);
+            let startMin = sh * 60 + sm, endMin = eh * 60 + em; if (endMin <= startMin) endMin += 24 * 60;
+            let totalMins = endMin - startMin; if (totalMins <= lunchMins) return null;
+            const [nsh, nsm] = nightConfig.start.split(':').map(Number), [neh, nem] = nightConfig.end.split(':').map(Number);
+            const nStartMin = nsh * 60 + nsm, nEndMin = neh * 60 + nem;
+            let nightMins = 0; for (let m = startMin; m < endMin; m++) { if (isMinuteNight(m % 1440, nStartMin, nEndMin)) nightMins++; }
+            let dayMins = totalMins - nightMins;
+            if (dayMins >= lunchMins) dayMins -= lunchMins; else { let rem = lunchMins - dayMins; dayMins = 0; nightMins = Math.max(0, nightMins - rem); }
+            return { totalHours: +((dayMins + nightMins) / 60).toFixed(2), dayHours: +(dayMins / 60).toFixed(2), nightHours: +(nightMins / 60).toFixed(2) };
+        }
+
+        function addShift() {
+            const restaurant = restInput.value.trim() || 'Ростикс', date = dateInput.value, rate = parseFloat(rateInput.value), startTime = document.getElementById('startTime').value, endTime = document.getElementById('endTime').value, lunch = parseInt(lunchInput.value) || 0;
+            if (!date || !rate || !startTime || !endTime) return alert('Заполни дату, ставку и время работы!');
+            const calc = calculateShiftDetails(startTime, endTime, lunch); if (!calc) return alert('Время смены меньше времени обеда!');
+            const baseGross = calc.totalHours * rate, nightBonusGross = calc.nightHours * rate * (nightConfig.percent / 100);
+            shifts.push({ id: Date.now(), restaurant, date, startTime, endTime, totalHours: calc.totalHours, nightHours: calc.nightHours, grossMoney: baseGross + nightBonusGross, baseGross, nightBonusGross, rate, lunch });
+            shifts.sort((a, b) => new Date(b.date) - new Date(a.date)); localStorage.setItem('rostics_shifts_v2', JSON.stringify(shifts));
+            updateMonthOptions(); switchTab('schedule'); pushToCloud();
+        }
+
+        function openEditModal(id) {
+            const s = shifts.find(item => item.id === id); if (!s) return;
+            const { rate, lunch } = getShiftRateAndLunch(s, nightConfig.percent);
+            document.getElementById('editShiftId').value = s.id; document.getElementById('editRest').value = s.restaurant; document.getElementById('editDate').value = s.date;
+            document.getElementById('editRate').value = rate; document.getElementById('editStart').value = s.startTime; document.getElementById('editEnd').value = s.endTime; document.getElementById('editLunch').value = lunch;
+            document.getElementById('editShiftModal').classList.remove('hidden');
+        }
+        function closeEditModal() { document.getElementById('editShiftModal').classList.add('hidden'); }
+
+        function saveEditedShift() {
+            const id = Number(document.getElementById('editShiftId').value), idx = shifts.findIndex(item => item.id === id); if (idx === -1) return;
+            const restaurant = document.getElementById('editRest').value.trim() || 'Ростикс', date = document.getElementById('editDate').value, rate = parseFloat(document.getElementById('editRate').value), startTime = document.getElementById('editStart').value, endTime = document.getElementById('editEnd').value, lunch = parseInt(document.getElementById('editLunch').value) || 0;
+            if (!date || !rate || !startTime || !endTime) return alert('Заполни дату, ставку и время работы!');
+            const calc = calculateShiftDetails(startTime, endTime, lunch); if (!calc) return alert('Время смены меньше времени обеда!');
+            const baseGross = calc.totalHours * rate, nightBonusGross = calc.nightHours * rate * (nightConfig.percent / 100);
+            shifts[idx] = { ...shifts[idx], restaurant, date, startTime, endTime, totalHours: calc.totalHours, nightHours: calc.nightHours, grossMoney: baseGross + nightBonusGross, baseGross, nightBonusGross, rate, lunch };
+            shifts.sort((a, b) => new Date(b.date) - new Date(a.date)); localStorage.setItem('rostics_shifts_v2', JSON.stringify(shifts));
+            closeEditModal(); updateMonthOptions(); render(); pushToCloud();
+        }
+
+        function deleteShift(id, event) { if (event) event.stopPropagation(); if (!confirm('Удалить эту смену?')) return; shifts = shifts.filter(s => s.id !== id); localStorage.setItem('rostics_shifts_v2', JSON.stringify(shifts)); updateMonthOptions(); render(); pushToCloud(); }
+
+        function updateMonthOptions() {
+            const currentSelected = monthFilter.value, months = new Set(), now = new Date();
+            months.add(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`); shifts.forEach(s => months.add(s.date.slice(0, 7)));
+            const monthNames = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+            monthFilter.innerHTML = '';
+            Array.from(months).sort().reverse().forEach(m => { const [y, mon] = m.split('-'), opt = document.createElement('option'); opt.value = m; opt.innerText = `${monthNames[parseInt(mon) - 1]} ${y}`; monthFilter.appendChild(opt); });
+            if (currentSelected && Array.from(months).includes(currentSelected)) monthFilter.value = currentSelected;
+        }
+
+        function getMonthNameGen(yearMonth, offset) { const names = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря']; return names[(parseInt(yearMonth.split('-')[1]) - 1 + offset) % 12]; }
+
+        function getShiftParts(s) {
+            const mult = 1 + (nightConfig.percent / 100), oldDayH = Math.max(0, s.totalHours - (s.nightHours || 0)), effH = oldDayH + ((s.nightHours || 0) * mult);
+            const rate = s.rate || (effH > 0 ? Math.round(s.grossMoney / effH) : 315), base = s.baseGross !== undefined ? s.baseGross : (s.totalHours * rate), nBonus = s.nightBonusGross !== undefined ? s.nightBonusGross : Math.max(0, s.grossMoney - base);
+            return { base, nBonus, full: base + nBonus };
+        }
+
+        function renderCalendar(selectedMonth, filteredShifts) {
+            const [y, m] = selectedMonth.split('-').map(Number);
+            const daysInMonth = new Date(y, m, 0).getDate();
+            let firstWd = new Date(y, m - 1, 1).getDay();
+            firstWd = firstWd === 0 ? 6 : firstWd - 1;
+
+            const byDay = {};
+            filteredShifts.forEach(s => { const d = parseInt(s.date.split('-')[2]); if (!byDay[d]) byDay[d] = []; byDay[d].push(s); });
+            const workDays = Object.keys(byDay).length, offDays = daysInMonth - workDays;
+            document.getElementById('calSummary').innerHTML = `<div>Рабочих дней<b>${workDays}</b></div><div>Выходных дней<b>${offDays}</b></div>`;
+
+            const grid = document.getElementById('calGrid');
+            grid.innerHTML = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'].map(w => `<div class="cal-wd">${w}</div>`).join('');
+            for (let i = 0; i < firstWd; i++) grid.innerHTML += '<div class="cal-cell empty"></div>';
+
+            const now = new Date(), todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+            for (let d = 1; d <= daysInMonth; d++) {
+                const dateStr = `${selectedMonth}-${String(d).padStart(2, '0')}`;
+                const dayShifts = byDay[d], isToday = dateStr === todayStr ? ' today' : '';
+                if (dayShifts && dayShifts.length) {
+                    const sumH = +dayShifts.reduce((acc, x) => acc + x.totalHours, 0).toFixed(1);
+                    const hasNight = dayShifts.some(x => x.nightHours > 0) ? ' 🌙' : '';
+                    grid.innerHTML += `<div class="cal-cell work${isToday}" onclick="openEditModal(${dayShifts[0].id})"><div class="cal-day">${d}</div><div class="cal-info">${sumH}ч${hasNight}</div></div>`;
+                } else {
+                    grid.innerHTML += `<div class="cal-cell${isToday}" onclick="dateInput.value='${dateStr}';switchTab('add')"><div class="cal-day">${d}</div><div class="cal-off">вых</div></div>`;
+                }
+            }
+        }
+
+        function render() {
+            const selectedMonth = monthFilter.value, applyTax = taxCheck.checked, isNightSep = !!nightConfig.separate, tbody = document.getElementById('scheduleBody'), payoutsContainer = document.getElementById('payoutsContainer');
+            tbody.innerHTML = '';
+            let totalH = 0, totalGrossAll = 0, totalNightBonusGross = 0, part1 = 0, part2 = 0, part3 = 0;
+            const filteredShifts = shifts.filter(s => s.date.startsWith(selectedMonth));
+            if (filteredShifts.length === 0) tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#94a3b8; padding:20px;">За этот месяц смен пока нет</td></tr>';
+
+            filteredShifts.forEach(s => {
+                const sp = getShiftParts(s), shiftGross = isNightSep ? sp.base : sp.full, finalMoney = Math.round(applyTax ? shiftGross * 0.87 : shiftGross), dayOfMonth = parseInt(s.date.split('-')[2]);
+                totalH += s.totalHours; totalGrossAll += sp.full; totalNightBonusGross += sp.nBonus;
+                if (selectedMonth === '2026-12') { if (dayOfMonth <= 15) part1 += finalMoney; else if (dayOfMonth <= 25) part2 += finalMoney; else part3 += finalMoney; } else { if (dayOfMonth <= 15) part1 += finalMoney; else part2 += finalMoney; }
                 const formattedDate = s.date.split('-').reverse().slice(0, 2).join('.'), nightBadge = s.nightHours > 0 ? `<div class="night-tag">🌙 Ночь: ${s.nightHours} ч</div>` : '';
                 const tr = document.createElement('tr'); tr.className = 'shift-row'; tr.onclick = () => openEditModal(s.id);
                 tr.innerHTML = `<td><span class="rest-badge">${s.restaurant}</span></td><td><b>${formattedDate}</b><span class="time-badge">${s.startTime}–${s.endTime}</span>${nightBadge}</td><td>${s.totalHours} ч</td><td class="money-cell">${finalMoney.toLocaleString('ru-RU')} ₽</td><td><button class="del-btn" onclick="deleteShift(${s.id}, event)">✕</button></td>`;
