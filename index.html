@@ -53,6 +53,10 @@
         table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
         th { color: var(--th-color); font-weight: 600; padding: 8px 4px; border-bottom: 1px solid var(--border); font-size: 12px; }
         td { padding: 10px 4px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+        tbody tr.shift-row { cursor: pointer; transition: background 0.15s; }
+        tbody tr.shift-row:hover { background: rgba(128, 128, 128, 0.08); }
+        tbody tr.shift-row:active { background: rgba(128, 128, 128, 0.15); }
+        .edit-hint { font-size: 11px; color: var(--gray); text-align: center; margin-bottom: 8px; }
         .rest-badge { font-weight: 600; color: var(--text); display: block; }
         .time-badge { font-size: 11px; color: var(--gray); display: block; }
         .night-tag { background: var(--night-bg); color: var(--night-text); border: 1px solid var(--night-border); font-size: 10px; padding: 2px 5px; border-radius: 4px; display: inline-block; margin-top: 3px; }
@@ -73,530 +77,411 @@
         .btn-sec { width: 100%; background: transparent; border: 1px dashed var(--gray); color: var(--text); padding: 10px; border-radius: 10px; font-size: 13px; cursor: pointer; margin-bottom: 14px; }
     </style>
 </head>
-<body class="ny">
-<div class="garland" id="garlandBox"></div>
-<canvas id="snowCanvas"></canvas>
+<body>
+    <canvas id="snowCanvas"></canvas>
+    <div class="garland" id="garlandBox"></div>
 
-<div class="container">
-    <div class="header">
-        <div class="header-top">
-            <h1><span id="appTitle">🎄 Ростикс Смены ✨</span><span id="syncStatus" class="sync-dot"></span></h1>
-            <div class="header-controls">
-                <select id="monthFilter" class="month-select" onchange="render()"></select>
-                <button class="theme-btn" id="themeBtn" onclick="toggleTheme()" title="Переключить тему">🎄</button>
+    <div class="container">
+        <div class="header">
+            <div class="header-top">
+                <h1><span id="appTitle">🎄 Ростикс Смены ✨</span> <span id="syncStatus" class="sync-dot"></span></h1>
+                <div class="header-controls">
+                    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()" title="Сменить тему">🎄</button>
+                    <select id="monthFilter" class="month-select" onchange="render()"></select>
+                </div>
             </div>
-        </div>
-        <div class="stats-main">
-            <div class="stat-box"><div>Всего часов</div><div id="totalHours">0 ч</div></div>
-            <div class="stat-box"><div>Итого на руки</div><div id="totalMoney">0 ₽</div></div>
-        </div>
-        <div id="payoutsContainer" class="payouts-box"></div>
-    </div>
-
-    <div class="tabs">
-        <button class="tab-btn active" id="tabAdd" onclick="switchTab('add')">+ Новая смена</button>
-        <button class="tab-btn" id="tabSchedule" onclick="switchTab('schedule')">📅 График смен</button>
-    </div>
-
-    <div id="viewAdd" class="card">
-        <div class="row"><div class="col"><label>Ресторан (адрес / ТЦ)</label><input type="text" id="restaurantInput" placeholder="Например: ТЦ Эльград"></div></div>
-        <div class="row">
-            <div class="col"><label>Дата смены</label><input type="date" id="shiftDate"></div>
-            <div class="col"><label>Ставка (₽/час)</label><input type="number" id="hourlyRate" placeholder="315"></div>
-        </div>
-        <div class="row">
-            <div class="col"><label>Начало смены</label><input type="time" id="startTime" value="10:00"></div>
-            <div class="col"><label>Конец смены</label><input type="time" id="endTime" value="19:00"></div>
-        </div>
-        <div class="row">
-            <div class="col"><label>Обед (минут)</label><input type="number" id="lunchMinutes" value="30" step="15"></div>
-        </div>
-        <label class="checkbox-row"><input type="checkbox" id="taxCheck" checked onchange="saveSettings(true)"> Вычитать налог 13% (НДФЛ)</label>
-        <button class="btn-add" onclick="addShift()">Сохранить смену</button>
-    </div>
-
-    <div id="viewSchedule" class="card hidden">
-        <div class="table-wrap">
-            <table>
-                <thead><tr><th>Ресторан</th><th>Число и время</th><th>Часы</th><th>Заработок</th><th></th></tr></thead>
-                <tbody id="scheduleBody"></tbody>
-            </table>
-        </div>
-    </div>
-</div>
-<button class="settings-fab" onclick="openSettingsModal()" title="Настройки">⚙️</button>
-
-<div id="settingsModal" class="modal-overlay hidden" onclick="if(event.target===this)closeSettingsModal()">
-    <div class="modal-card">
-        <div class="modal-header">
-            <h2>⚙️ Настройки</h2>
-            <button class="close-modal" onclick="closeSettingsModal()">✕</button>
+            <div class="stats-main">
+                <div class="stat-box"><div>Всего часов</div><div id="totalHours">0 ч</div></div>
+                <div class="stat-box"><div>Итого на руки</div><div id="totalMoney">0 ₽</div></div>
+            </div>
+            <div id="payoutsContainer" class="payouts-box"></div>
         </div>
 
-        <div class="modal-tabs">
-            <button class="m-tab active" id="mTabBonus" onclick="switchModalTab('bonus')">🏆 Премия</button>
-            <button class="m-tab" id="mTabNight" onclick="switchModalTab('night')">🌙 Ночные</button>
-            <button class="m-tab" id="mTabCloud" onclick="switchModalTab('cloud')">☁️ Облако</button>
+        <div class="tabs">
+            <button id="tabAdd" class="tab-btn active" onclick="switchTab('add')">+ Новая смена</button>
+            <button id="tabSchedule" class="tab-btn" onclick="switchTab('schedule')">📅 График смен</button>
         </div>
 
-        <div id="panelBonus">
-            <label class="checkbox-row"><input type="checkbox" id="bonusEnabled"> Учитывать премию за часы (на 7-е число)</label>
-            <div class="row"><div class="col"><label>Тип расчёта премии</label><select id="bonusType" class="form-select" onchange="renderTierInputs()"><option value="fixed">Фиксированная сумма (₽)</option><option value="per_hour">Доплата за каждый час (+₽/ч)</option><option value="percent">Процент от заработка за месяц (%)</option></select></div></div>
-            <label style="margin-bottom:8px;">Пороги выработки за месяц (сработает максимальный):</label>
-            <div id="tiersContainer"></div>
-            <button class="btn-sec" onclick="addTierRow()">+ Добавить порог часов</button>
-        </div>
-
-        <div id="panelNight" class="hidden">
-            <div class="row"><div class="col"><label>Доплата за ночные часы (%)</label><input type="number" id="nightBonusPct" placeholder="30"></div></div>
+        <div id="viewAdd" class="card">
+            <div class="row"><div class="col"><label>Ресторан (адрес / ТЦ)</label><input type="text" id="restaurantInput" placeholder="Например: ТЦ Галерея"></div></div>
             <div class="row">
-                <div class="col"><label>Начало ночного времени</label><input type="time" id="nightStart" value="22:00"></div>
-                <div class="col"><label>Конец ночного времени</label><input type="time" id="nightEnd" value="06:00"></div>
+                <div class="col"><label>Дата смены</label><input type="date" id="shiftDate"></div>
+                <div class="col"><label>Ставка (₽/час)</label><input type="number" id="hourlyRate" value="315"></div>
             </div>
-            <label class="checkbox-row">
-                <input type="checkbox" id="nightSeparate">
-                Выплачивать ночную надбавку 7-го числа (отдельно от смен)
-            </label>
+            <div class="row">
+                <div class="col"><label>Начало смены</label><input type="time" id="startTime" value="09:00"></div>
+                <div class="col"><label>Конец смены</label><input type="time" id="endTime" value="21:00"></div>
+            </div>
+            <div class="row"><div class="col"><label>Обед (минут)</label><input type="number" id="lunchMinutes" value="30"></div></div>
+            <label class="checkbox-row"><input type="checkbox" id="taxCheck" checked onchange="saveSettings(true)"> Вычитать налог 13% (НДФЛ)</label>
+            <button class="btn-add" onclick="addShift()">Сохранить смену</button>
         </div>
 
-        <div id="panelCloud" class="hidden">
-            <div class="row"><div class="col"><label>GitHub Токен (ghp_...)</label><input type="password" id="ghToken" placeholder="Вставь токен сюда"></div></div>
-            <div class="row"><div class="col"><label>ID гиста (из конца ссылки)</label><input type="text" id="ghGistId" placeholder="Вставь ID сюда"></div></div>
-            <button class="btn-sec" onclick="manualSync()">🔄 Синхронизировать сейчас</button>
+        <div id="viewSchedule" class="card hidden">
+            <div class="edit-hint">💡 Нажми на смену, чтобы изменить её</div>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Ресторан</th><th>Число и время</th><th>Часы</th><th>Заработок</th><th></th></tr></thead>
+                    <tbody id="scheduleBody"></tbody>
+                </table>
+            </div>
         </div>
-
-        <button class="btn-add" onclick="saveAllSettings()">Сохранить настройки</button>
     </div>
-</div>
+    <button class="settings-fab" onclick="openSettingsModal()" title="Настройки">⚙️</button>
 
-<script>
-    let isNY = localStorage.getItem('rostics_ny_theme') !== 'false';
-    function applyTheme() {
-        document.body.classList.toggle('ny', isNY);
-        document.getElementById('themeBtn').innerText = isNY ? '🎄' : '☀️';
-        document.getElementById('appTitle').innerText = isNY ? '🎄 Ростикс Смены ✨' : 'Ростикс Смены 🍗';
-    }
-    function toggleTheme() { isNY = !isNY; localStorage.setItem('rostics_ny_theme', isNY); applyTheme(); }
-    applyTheme();
+    <div id="editShiftModal" class="modal-overlay hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2>✏️ Редактировать смену</h2>
+                <button class="close-modal" onclick="closeEditModal()">✕</button>
+            </div>
+            <input type="hidden" id="editShiftId">
+            <div class="row"><div class="col"><label>Ресторан (адрес / ТЦ)</label><input type="text" id="editRest"></div></div>
+            <div class="row">
+                <div class="col"><label>Дата смены</label><input type="date" id="editDate"></div>
+                <div class="col"><label>Ставка (₽/час)</label><input type="number" id="editRate"></div>
+            </div>
+            <div class="row">
+                <div class="col"><label>Начало смены</label><input type="time" id="editStart"></div>
+                <div class="col"><label>Конец смены</label><input type="time" id="editEnd"></div>
+            </div>
+            <div class="row"><div class="col"><label>Обед (минут)</label><input type="number" id="editLunch"></div></div>
+            <button class="btn-add" onclick="saveEditedShift()">Сохранить изменения</button>
+        </div>
+    </div>
 
-    const garlandBox = document.getElementById('garlandBox');
-    const bulbCount = Math.max(12, Math.floor(window.innerWidth / 38));
-    for (let i = 0; i < bulbCount; i++) { const b = document.createElement('div'); b.className = 'bulb'; garlandBox.appendChild(b); }
+    <div id="settingsModal" class="modal-overlay hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2>⚙️ Настройки</h2>
+                <button class="close-modal" onclick="closeSettingsModal()">✕</button>
+            </div>
+            <div class="modal-tabs">
+                <button class="m-tab active" id="mTabBonus" onclick="switchModalTab('bonus')">🏆 Премия</button>
+                <button class="m-tab" id="mTabNight" onclick="switchModalTab('night')">🌙 Ночные</button>
+                <button class="m-tab" id="mTabCloud" onclick="switchModalTab('cloud')">☁️ Облако</button>
+            </div>
 
-    const canvas = document.getElementById('snowCanvas'), ctx = canvas.getContext('2d');
-    let width = canvas.width = window.innerWidth, height = canvas.height = window.innerHeight;
-    window.addEventListener('resize', () => { width = canvas.width = window.innerWidth; height = canvas.height = window.innerHeight; });
+            <div id="panelBonus">
+                <label class="checkbox-row"><input type="checkbox" id="bonusEnabled"> Учитывать премию за часы (на 7-е число)</label>
+                <div style="margin-bottom:12px;">
+                    <label>Тип расчёта премии</label>
+                    <select id="bonusType" class="form-select" onchange="renderTierInputs()">
+                        <option value="fixed">Фиксированная сумма (₽)</option>
+                        <option value="per_hour">Доплата за каждый час (+₽/ч)</option>
+                        <option value="percent">Процент от заработка за месяц (%)</option>
+                    </select>
+                </div>
+                <label style="margin-bottom:8px;">Пороги выработки за месяц (сработает максимальный):</label>
+                <div id="tiersContainer"></div>
+                <button class="btn-sec" onclick="addTierRow()">+ Добавить порог часов</button>
+            </div>
 
-    const snowChars = ['❄', '❅', '❆', '•'];
-    const flakes = Array.from({ length: 48 }, () => ({ x: Math.random() * width, y: Math.random() * height, size: Math.random() * 14 + 8, speed: Math.random() * 0.9 + 0.35, sway: Math.random() * Math.PI * 2, angle: Math.random() * Math.PI * 2, spin: (Math.random() - 0.5) * 0.02, alpha: Math.random() * 0.55 + 0.25, char: snowChars[Math.floor(Math.random() * snowChars.length)] }));
+            <div id="panelNight" class="hidden">
+                <div style="margin-bottom:12px;"><label>Доплата за ночные часы (%)</label><input type="number" id="nightBonusPct" value="30"></div>
+                <div class="row">
+                    <div class="col"><label>Начало ночного времени</label><input type="time" id="nightStart" value="22:00"></div>
+                    <div class="col"><label>Конец ночного времени</label><input type="time" id="nightEnd" value="06:00"></div>
+                </div>
+                <label class="checkbox-row" style="margin-top:8px;"><input type="checkbox" id="nightSeparate"> Выплачивать ночные 7-го числа (отдельно от смен)</label>
+            </div>
 
-    function drawSnow() {
-        if (isNY) {
-            ctx.clearRect(0, 0, width, height);
-            for (let f of flakes) {
-                ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.angle); ctx.font = `${f.size}px sans-serif`; ctx.fillStyle = `rgba(226, 241, 255, ${f.alpha})`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(f.char, 0, 0); ctx.restore();
-                f.y += f.speed; f.sway += 0.015; f.angle += f.spin; f.x += Math.sin(f.sway) * 0.6;
-                if (f.y > height + 15) { f.y = -15; f.x = Math.random() * width; }
-            }
+            <div id="panelCloud" class="hidden">
+                <div style="margin-bottom:10px;"><label>GitHub Токен (ghp_...)</label><input type="password" id="ghToken" placeholder="Вставь токен доступа"></div>
+                <div style="margin-bottom:12px;"><label>ID гиста (из конца ссылки)</label><input type="text" id="ghGistId" placeholder="Например: a1b2c3d4e5f6..."></div>
+                <button class="btn-sec" onclick="manualSync()">🔄 Синхронизировать сейчас</button>
+            </div>
+
+            <button class="btn-add" onclick="saveAllSettings()">Сохранить настройки</button>
+        </div>
+    </div>
+    <script>
+        let isNY = localStorage.getItem('rostics_ny_theme') !== 'false';
+        function applyTheme() {
+            document.body.classList.toggle('ny', isNY);
+            document.getElementById('themeBtn').innerText = isNY ? '🎄' : '☀️';
+            document.getElementById('appTitle').innerText = isNY ? '🎄 Ростикс Смены ✨' : 'Ростикс Смены 🍗';
         }
-        requestAnimationFrame(drawSnow);
-    }
-    drawSnow();
-    let bonusConfig = JSON.parse(localStorage.getItem('rostics_bonus_cfg')) || { enabled: false, type: 'fixed', tiers: [{ hours: 120, val: 2000 }, { hours: 160, val: 4000 }] };
-    let nightConfig = JSON.parse(localStorage.getItem('rostics_night_cfg')) || { percent: 30, start: '22:00', end: '06:00', separate: false };
-    let cloudConfig = JSON.parse(localStorage.getItem('rostics_cloud_cfg')) || { token: '', gistId: '' };
-    let shifts = JSON.parse(localStorage.getItem('rostics_shifts_v2')) || new Array();
+        function toggleTheme() { isNY = !isNY; localStorage.setItem('rostics_ny_theme', isNY); applyTheme(); }
+        applyTheme();
 
-    const API_URL = ['https://', 'api.', 'github.', 'com/gists/'].join('');
-    let isSyncing = false;
-    function setSyncStatus(txt) { document.getElementById('syncStatus').innerText = txt; }
+        const garlandBox = document.getElementById('garlandBox');
+        const bulbCount = Math.max(12, Math.floor(window.innerWidth / 38));
+        for (let i = 0; i < bulbCount; i++) { const b = document.createElement('div'); b.className = 'bulb'; garlandBox.appendChild(b); }
 
-    function applyCloudPayload(payload) {
-        if (Array.isArray(payload)) {
-            shifts = payload;
-            localStorage.setItem('rostics_shifts_v2', JSON.stringify(shifts));
-            return;
-        }
-        if (payload && typeof payload === 'object') {
-            if (Array.isArray(payload.shifts)) {
-                shifts = payload.shifts;
-                localStorage.setItem('rostics_shifts_v2', JSON.stringify(shifts));
-            }
-            if (payload.bonusConfig) {
-                bonusConfig = payload.bonusConfig;
-                localStorage.setItem('rostics_bonus_cfg', JSON.stringify(bonusConfig));
-                document.getElementById('bonusEnabled').checked = !!bonusConfig.enabled;
-                document.getElementById('bonusType').value = bonusConfig.type || 'fixed';
-                renderTierInputs();
-            }
-            if (payload.nightConfig) {
-                nightConfig = payload.nightConfig;
-                localStorage.setItem('rostics_night_cfg', JSON.stringify(nightConfig));
-                document.getElementById('nightBonusPct').value = nightConfig.percent;
-                document.getElementById('nightStart').value = nightConfig.start;
-                document.getElementById('nightEnd').value = nightConfig.end;
-                document.getElementById('nightSeparate').checked = !!nightConfig.separate;
-            }
-            if (payload.prefs) {
-                const rIn = document.getElementById('restaurantInput'), rtIn = document.getElementById('hourlyRate'), lIn = document.getElementById('lunchMinutes'), tCh = document.getElementById('taxCheck');
-                if (payload.prefs.rest !== undefined && rIn) { rIn.value = payload.prefs.rest; localStorage.setItem('rostics_rest', payload.prefs.rest); }
-                if (payload.prefs.rate !== undefined && rtIn) { rtIn.value = payload.prefs.rate; localStorage.setItem('rostics_rate', payload.prefs.rate); }
-                if (payload.prefs.lunch !== undefined && lIn) { lIn.value = payload.prefs.lunch; localStorage.setItem('rostics_lunch', payload.prefs.lunch); }
-                if (payload.prefs.tax !== undefined && tCh) { tCh.checked = !!payload.prefs.tax; localStorage.setItem('rostics_tax', payload.prefs.tax); }
-            }
-        }
-    }
+        const canvas = document.getElementById('snowCanvas'), ctx = canvas.getContext('2d');
+        let width = canvas.width = window.innerWidth, height = canvas.height = window.innerHeight;
+        window.addEventListener('resize', () => { width = canvas.width = window.innerWidth; height = canvas.height = window.innerHeight; });
 
-    async function pullFromCloud() {
-        if (!cloudConfig.token || !cloudConfig.gistId || isSyncing) return;
-        isSyncing = true;
-        setSyncStatus('⏳');
-        try {
-            const res = await fetch(API_URL + cloudConfig.gistId, {
-                headers: { 'Authorization': 'token ' + cloudConfig.token, 'Accept': 'application/vnd.github.v3+json' },
-                cache: 'no-store'
-            });
-            if (!res.ok) throw new Error();
-            const data = await res.json();
-            const fileKey = Object.keys(data.files)[0];
-            const remoteData = JSON.parse(data.files[fileKey].content || '[]');
-            const isEmptyRemote = Array.isArray(remoteData) ? remoteData.length === 0 : (!remoteData.shifts || remoteData.shifts.length === 0);
+        const snowChars = ['❄', '❅', '❆', '•'];
+        const flakes = Array.from({ length: 48 }, () => ({ x: Math.random() * width, y: Math.random() * height, size: Math.random() * 14 + 8, speed: Math.random() * 0.9 + 0.35, sway: Math.random() * Math.PI * 2, angle: Math.random() * Math.PI * 2, spin: (Math.random() - 0.5) * 0.02, alpha: Math.random() * 0.55 + 0.25, char: snowChars[Math.floor(Math.random() * snowChars.length)] }));
 
-            if (isEmptyRemote && shifts.length > 0) {
-                isSyncing = false;
-                await pushToCloud();
-                return;
-            }
-            applyCloudPayload(remoteData);
-            updateMonthOptions();
-            render();
-            setSyncStatus('☁️');
-        } catch (e) { setSyncStatus('⚠️'); }
-        isSyncing = false;
-    }
-
-    async function pushToCloud() {
-        if (!cloudConfig.token || !cloudConfig.gistId) return;
-        isSyncing = true;
-        setSyncStatus('⏳');
-        try {
-            const getRes = await fetch(API_URL + cloudConfig.gistId, {
-                headers: { 'Authorization': 'token ' + cloudConfig.token }, cache: 'no-store'
-            });
-            const gistData = await getRes.json();
-            const fileKey = Object.keys(gistData.files)[0] || 'rostics.json';
-            const fullPayload = {
-                shifts: shifts,
-                bonusConfig: bonusConfig,
-                nightConfig: nightConfig,
-                prefs: {
-                    rest: document.getElementById('restaurantInput').value,
-                    rate: document.getElementById('hourlyRate').value,
-                    lunch: document.getElementById('lunchMinutes').value,
-                    tax: document.getElementById('taxCheck').checked
+        function drawSnow() {
+            if (isNY) {
+                ctx.clearRect(0, 0, width, height);
+                for (let f of flakes) {
+                    ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.angle); ctx.font = `${f.size}px sans-serif`; ctx.fillStyle = `rgba(226, 241, 255, ${f.alpha})`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(f.char, 0, 0); ctx.restore();
+                    f.y += f.speed; f.sway += 0.015; f.angle += f.spin; f.x += Math.sin(f.sway) * 0.6;
+                    if (f.y > height + 15) { f.y = -15; f.x = Math.random() * width; }
                 }
-            };
-            const res = await fetch(API_URL + cloudConfig.gistId, {
-                method: 'PATCH',
-                headers: { 'Authorization': 'token ' + cloudConfig.token, 'Content-Type': 'application/json' },
-                body: JSON.stringify({ files: { [fileKey]: { content: JSON.stringify(fullPayload) } } })
+            }
+            requestAnimationFrame(drawSnow);
+        }
+        drawSnow();
+        let bonusConfig = JSON.parse(localStorage.getItem('rostics_bonus_cfg')) || { enabled: false, type: 'fixed', tiers: [{ hours: 120, val: 2000 }, { hours: 160, val: 4000 }] };
+        let nightConfig = JSON.parse(localStorage.getItem('rostics_night_cfg')) || { percent: 30, start: '22:00', end: '06:00', separate: false };
+        let cloudConfig = JSON.parse(localStorage.getItem('rostics_cloud_cfg')) || { token: '', gistId: '' };
+        let shifts = JSON.parse(localStorage.getItem('rostics_shifts_v2')) || [];
+
+        const API_URL = ['https://', 'api.', 'github.', 'com/gists/'].join('');
+        let isSyncing = false;
+        function setSyncStatus(txt) { document.getElementById('syncStatus').innerText = txt; }
+
+        function applyCloudPayload(payload) {
+            if (Array.isArray(payload)) { shifts = payload; localStorage.setItem('rostics_shifts_v2', JSON.stringify(shifts)); return; }
+            if (payload && typeof payload === 'object') {
+                if (Array.isArray(payload.shifts)) { shifts = payload.shifts; localStorage.setItem('rostics_shifts_v2', JSON.stringify(shifts)); }
+                if (payload.bonusConfig) {
+                    bonusConfig = payload.bonusConfig; localStorage.setItem('rostics_bonus_cfg', JSON.stringify(bonusConfig));
+                    document.getElementById('bonusEnabled').checked = !!bonusConfig.enabled; document.getElementById('bonusType').value = bonusConfig.type || 'fixed'; renderTierInputs();
+                }
+                if (payload.nightConfig) {
+                    nightConfig = payload.nightConfig; localStorage.setItem('rostics_night_cfg', JSON.stringify(nightConfig));
+                    document.getElementById('nightBonusPct').value = nightConfig.percent; document.getElementById('nightStart').value = nightConfig.start; document.getElementById('nightEnd').value = nightConfig.end; document.getElementById('nightSeparate').checked = !!nightConfig.separate;
+                }
+                if (payload.prefs) {
+                    const rIn = document.getElementById('restaurantInput'), rtIn = document.getElementById('hourlyRate'), lIn = document.getElementById('lunchMinutes'), tCh = document.getElementById('taxCheck');
+                    if (payload.prefs.rest !== undefined && rIn) { rIn.value = payload.prefs.rest; localStorage.setItem('rostics_rest', payload.prefs.rest); }
+                    if (payload.prefs.rate !== undefined && rtIn) { rtIn.value = payload.prefs.rate; localStorage.setItem('rostics_rate', payload.prefs.rate); }
+                    if (payload.prefs.lunch !== undefined && lIn) { lIn.value = payload.prefs.lunch; localStorage.setItem('rostics_lunch', payload.prefs.lunch); }
+                    if (payload.prefs.tax !== undefined && tCh) { tCh.checked = !!payload.prefs.tax; localStorage.setItem('rostics_tax', payload.prefs.tax); }
+                }
+            }
+        }
+
+        async function pullFromCloud() {
+            if (!cloudConfig.token || !cloudConfig.gistId || isSyncing) return;
+            isSyncing = true; setSyncStatus('⏳');
+            try {
+                const res = await fetch(API_URL + cloudConfig.gistId, { headers: { 'Authorization': 'token ' + cloudConfig.token, 'Accept': 'application/vnd.github.v3+json' }, cache: 'no-store' });
+                if (!res.ok) throw new Error();
+                const data = await res.json();
+                const fileKey = Object.keys(data.files)[0];
+                const remoteData = JSON.parse(data.files[fileKey].content || '{}');
+                const isEmptyRemote = Array.isArray(remoteData) ? remoteData.length === 0 : (!remoteData.shifts || remoteData.shifts.length === 0);
+                if (isEmptyRemote && shifts.length > 0) { isSyncing = false; await pushToCloud(); return; }
+                applyCloudPayload(remoteData); updateMonthOptions(); render(); setSyncStatus('☁️');
+            } catch (e) { setSyncStatus('⚠️'); }
+            isSyncing = false;
+        }
+        async function pushToCloud() {
+            if (!cloudConfig.token || !cloudConfig.gistId) return;
+            isSyncing = true; setSyncStatus('⏳');
+            try {
+                const getRes = await fetch(API_URL + cloudConfig.gistId, { headers: { 'Authorization': 'token ' + cloudConfig.token }, cache: 'no-store' });
+                const gistData = await getRes.json();
+                const fileKey = Object.keys(gistData.files)[0] || 'rostics.json';
+                const fullPayload = {
+                    shifts: shifts, bonusConfig: bonusConfig, nightConfig: nightConfig,
+                    prefs: { rest: document.getElementById('restaurantInput').value, rate: document.getElementById('hourlyRate').value, lunch: document.getElementById('lunchMinutes').value, tax: document.getElementById('taxCheck').checked }
+                };
+                const res = await fetch(API_URL + cloudConfig.gistId, { method: 'PATCH', headers: { 'Authorization': 'token ' + cloudConfig.token, 'Content-Type': 'application/json' }, body: JSON.stringify({ files: { [fileKey]: { content: JSON.stringify(fullPayload) } } }) });
+                if (!res.ok) throw new Error();
+                setSyncStatus('☁️');
+            } catch (e) { setSyncStatus('⚠️'); }
+            isSyncing = false;
+        }
+
+        async function manualSync() {
+            cloudConfig.token = document.getElementById('ghToken').value.trim();
+            cloudConfig.gistId = document.getElementById('ghGistId').value.trim();
+            localStorage.setItem('rostics_cloud_cfg', JSON.stringify(cloudConfig));
+            await pullFromCloud(); alert('Синхронизация завершена!');
+        }
+
+        function switchModalTab(tab) {
+            ['Bonus', 'Night', 'Cloud'].forEach(t => {
+                const low = t.toLowerCase();
+                document.getElementById('panel' + t).classList.toggle('hidden', tab !== low);
+                document.getElementById('mTab' + t).classList.toggle('active', tab === low);
             });
-            if (!res.ok) throw new Error();
-            setSyncStatus('☁️');
-        } catch (e) { setSyncStatus('⚠️'); }
-        isSyncing = false;
-    }
-    async function manualSync() {
-        cloudConfig.token = document.getElementById('ghToken').value.trim();
-        cloudConfig.gistId = document.getElementById('ghGistId').value.trim();
-        localStorage.setItem('rostics_cloud_cfg', JSON.stringify(cloudConfig));
-        await pullFromCloud();
-        alert('Синхронизация завершена!');
-    }
+        }
 
-    function switchModalTab(tab) {
-        ['Bonus', 'Night', 'Cloud'].forEach(t => {
-            const low = t.toLowerCase();
-            document.getElementById('panel' + t).classList.toggle('hidden', tab !== low);
-            document.getElementById('mTab' + t).classList.toggle('active', tab === low);
-        });
-    }
+        function openSettingsModal() {
+            document.getElementById('bonusEnabled').checked = !!bonusConfig.enabled; document.getElementById('bonusType').value = bonusConfig.type || 'fixed'; renderTierInputs();
+            document.getElementById('nightBonusPct').value = nightConfig.percent; document.getElementById('nightStart').value = nightConfig.start; document.getElementById('nightEnd').value = nightConfig.end; document.getElementById('nightSeparate').checked = !!nightConfig.separate;
+            document.getElementById('ghToken').value = cloudConfig.token; document.getElementById('ghGistId').value = cloudConfig.gistId;
+            document.getElementById('settingsModal').classList.remove('hidden');
+        }
+        function closeSettingsModal() { document.getElementById('settingsModal').classList.add('hidden'); }
 
-    function openSettingsModal() {
-        document.getElementById('bonusEnabled').checked = !!bonusConfig.enabled;
-        document.getElementById('bonusType').value = bonusConfig.type || 'fixed';
-        renderTierInputs();
-        document.getElementById('nightBonusPct').value = nightConfig.percent;
-        document.getElementById('nightStart').value = nightConfig.start;
-        document.getElementById('nightEnd').value = nightConfig.end;
-        document.getElementById('nightSeparate').checked = !!nightConfig.separate;
-        document.getElementById('ghToken').value = cloudConfig.token;
-        document.getElementById('ghGistId').value = cloudConfig.gistId;
-        document.getElementById('settingsModal').classList.remove('hidden');
-    }
-
-    function closeSettingsModal() { document.getElementById('settingsModal').classList.add('hidden'); }
-
-    function renderTierInputs() {
-        const container = document.getElementById('tiersContainer');
-        const unit = document.getElementById('bonusType').value === 'percent' ? '%' : '₽';
-        container.innerHTML = '';
-        bonusConfig.tiers.forEach((t, idx) => {
-            const div = document.createElement('div');
-            div.className = 'tier-row';
-            div.innerHTML = `<span style="font-size:13px;white-space:nowrap;">От</span><input type="number" class="t-hours" value="${t.hours}" placeholder="Часов"><span style="font-size:13px;white-space:nowrap;">ч →</span><input type="number" class="t-val" value="${t.val}" placeholder="${unit}"><button class="del-btn" onclick="removeTier(${idx})">✕</button>`;
-            container.appendChild(div);
-        });
-    }
-
-    function addTierRow() { syncTiersFromDOM(); bonusConfig.tiers.push({ hours: 40, val: 1000 }); renderTierInputs(); }
-    function removeTier(idx) { syncTiersFromDOM(); bonusConfig.tiers.splice(idx, 1); renderTierInputs(); }
-    function syncTiersFromDOM() {
-        const arr = new Array();
-        document.querySelectorAll('#tiersContainer .tier-row').forEach(r => {
-            const h = parseFloat(r.querySelector('.t-hours').value) || 0, v = parseFloat(r.querySelector('.t-val').value) || 0;
-            if (h > 0) arr.push({ hours: h, val: v });
-        });
-        bonusConfig.tiers = arr;
-    }
-
-    function recalculateAllShifts(oldPct) {
-        const oldMult = 1 + ((isNaN(oldPct) ? 30 : oldPct) / 100);
-        const currentRate = parseFloat(document.getElementById('hourlyRate').value) || 315;
-
-        shifts.forEach(s => {
+        function renderTierInputs() {
+            const container = document.getElementById('tiersContainer'), unit = document.getElementById('bonusType').value === 'percent' ? '%' : '₽';
+            container.innerHTML = '';
+            bonusConfig.tiers.forEach((t, idx) => {
+                const div = document.createElement('div'); div.className = 'tier-row';
+                div.innerHTML = `<span style="font-size:13px;white-space:nowrap;">От</span><input type="number" class="t-hours" value="${t.hours}" placeholder="Часов"><span style="font-size:13px;white-space:nowrap;">ч →</span><input type="number" class="t-val" value="${t.val}" placeholder="${unit}"><button class="del-btn" onclick="removeTier(${idx})">✕</button>`;
+                container.appendChild(div);
+            });
+        }
+        function addTierRow() { syncTiersFromDOM(); bonusConfig.tiers.push({ hours: 40, val: 1000 }); renderTierInputs(); }
+        function removeTier(idx) { syncTiersFromDOM(); bonusConfig.tiers.splice(idx, 1); renderTierInputs(); }
+        function syncTiersFromDOM() {
+            const arr = [];
+            document.querySelectorAll('#tiersContainer .tier-row').forEach(r => { const h = parseFloat(r.querySelector('.t-hours').value) || 0, v = parseFloat(r.querySelector('.t-val').value) || 0; if (h > 0) arr.push({ hours: h, val: v }); });
+            bonusConfig.tiers = arr;
+        }
+        function getShiftRateAndLunch(s, oldPct) {
+            const oldMult = 1 + ((isNaN(oldPct) ? nightConfig.percent : oldPct) / 100);
+            const currentRate = parseFloat(document.getElementById('hourlyRate').value) || 315;
             const oldDayH = Math.max(0, s.totalHours - (s.nightHours || 0));
             const effectiveHours = oldDayH + ((s.nightHours || 0) * oldMult);
             const rate = s.rate || (effectiveHours > 0 ? Math.round(s.grossMoney / effectiveHours) : currentRate);
-            s.rate = rate;
-
             const [sh, sm] = s.startTime.split(':').map(Number), [eh, em] = s.endTime.split(':').map(Number);
-            let sMin = sh * 60 + sm, eMin = eh * 60 + em;
-            if (eMin <= sMin) eMin += 1440;
-            const rawSpanHours = (eMin - sMin) / 60;
-            const inferredLunch = Math.max(0, Math.round((rawSpanHours - s.totalHours) * 60));
-            const lunch = s.lunch !== undefined ? s.lunch : inferredLunch;
-            s.lunch = lunch;
-
-            const calc = calculateShiftDetails(s.startTime, s.endTime, lunch);
-            if (calc) {
-                s.totalHours = calc.totalHours;
-                s.nightHours = calc.nightHours;
-                s.baseGross = calc.totalHours * rate;
-                s.nightBonusGross = calc.nightHours * rate * (nightConfig.percent / 100);
-                s.grossMoney = s.baseGross + s.nightBonusGross;
-            }
-        });
-        localStorage.setItem('rostics_shifts_v2', JSON.stringify(shifts));
-    }
-
-    async function saveAllSettings() {
-        syncTiersFromDOM();
-        bonusConfig.enabled = document.getElementById('bonusEnabled').checked;
-        bonusConfig.type = document.getElementById('bonusType').value;
-        bonusConfig.tiers.sort((a, b) => a.hours - b.hours);
-        localStorage.setItem('rostics_bonus_cfg', JSON.stringify(bonusConfig));
-
-        const oldPct = nightConfig.percent;
-        const pct = parseFloat(document.getElementById('nightBonusPct').value);
-        nightConfig.percent = isNaN(pct) ? 30 : pct;
-        nightConfig.start = document.getElementById('nightStart').value || '22:00';
-        nightConfig.end = document.getElementById('nightEnd').value || '06:00';
-        nightConfig.separate = document.getElementById('nightSeparate').checked;
-        localStorage.setItem('rostics_night_cfg', JSON.stringify(nightConfig));
-
-        recalculateAllShifts(oldPct);
-
-        const prevToken = cloudConfig.token, prevGist = cloudConfig.gistId;
-        cloudConfig.token = document.getElementById('ghToken').value.trim();
-        cloudConfig.gistId = document.getElementById('ghGistId').value.trim();
-        localStorage.setItem('rostics_cloud_cfg', JSON.stringify(cloudConfig));
-
-        closeSettingsModal();
-        render();
-        if (cloudConfig.token && cloudConfig.gistId) {
-            if (!prevToken || !prevGist) await pullFromCloud();
-            else await pushToCloud();
+            let sMin = sh * 60 + sm, eMin = eh * 60 + em; if (eMin <= sMin) eMin += 1440;
+            const inferredLunch = Math.max(0, Math.round(((eMin - sMin) / 60 - s.totalHours) * 60));
+            return { rate, lunch: s.lunch !== undefined ? s.lunch : inferredLunch };
         }
-    }
 
-    function calcMonthlyBonus(totalHours, totalGrossMoney) {
-        if (!bonusConfig.enabled || !bonusConfig.tiers.length) return 0;
-        let matched = null;
-        for (let t of bonusConfig.tiers) { if (totalHours >= t.hours) matched = t; }
-        if (!matched) return 0;
-        if (bonusConfig.type === 'fixed') return matched.val;
-        if (bonusConfig.type === 'per_hour') return matched.val * totalHours;
-        if (bonusConfig.type === 'percent') return totalGrossMoney * (matched.val / 100);
-        return 0;
-    }
+        function recalculateAllShifts(oldPct) {
+            shifts.forEach(s => {
+                const { rate, lunch } = getShiftRateAndLunch(s, oldPct);
+                s.rate = rate; s.lunch = lunch;
+                const calc = calculateShiftDetails(s.startTime, s.endTime, lunch);
+                if (calc) { s.totalHours = calc.totalHours; s.nightHours = calc.nightHours; s.baseGross = calc.totalHours * rate; s.nightBonusGross = calc.nightHours * rate * (nightConfig.percent / 100); s.grossMoney = s.baseGross + s.nightBonusGross; }
+            });
+            localStorage.setItem('rostics_shifts_v2', JSON.stringify(shifts));
+        }
 
-    const restInput = document.getElementById('restaurantInput'), rateInput = document.getElementById('hourlyRate'), dateInput = document.getElementById('shiftDate'), lunchInput = document.getElementById('lunchMinutes'), taxCheck = document.getElementById('taxCheck'), monthFilter = document.getElementById('monthFilter');
-    dateInput.valueAsDate = new Date();
-    restInput.value = localStorage.getItem('rostics_rest') || '';
-    rateInput.value = localStorage.getItem('rostics_rate') || 315;
-    lunchInput.value = localStorage.getItem('rostics_lunch') || 30;
-    if (localStorage.getItem('rostics_tax') !== null) taxCheck.checked = localStorage.getItem('rostics_tax') === 'true';
+        async function saveAllSettings() {
+            syncTiersFromDOM(); bonusConfig.enabled = document.getElementById('bonusEnabled').checked; bonusConfig.type = document.getElementById('bonusType').value; bonusConfig.tiers.sort((a, b) => a.hours - b.hours); localStorage.setItem('rostics_bonus_cfg', JSON.stringify(bonusConfig));
+            const oldPct = nightConfig.percent, pct = parseFloat(document.getElementById('nightBonusPct').value);
+            nightConfig.percent = isNaN(pct) ? 30 : pct; nightConfig.start = document.getElementById('nightStart').value || '22:00'; nightConfig.end = document.getElementById('nightEnd').value || '06:00'; nightConfig.separate = document.getElementById('nightSeparate').checked; localStorage.setItem('rostics_night_cfg', JSON.stringify(nightConfig));
+            recalculateAllShifts(oldPct);
+            const prevToken = cloudConfig.token, prevGist = cloudConfig.gistId;
+            cloudConfig.token = document.getElementById('ghToken').value.trim(); cloudConfig.gistId = document.getElementById('ghGistId').value.trim(); localStorage.setItem('rostics_cloud_cfg', JSON.stringify(cloudConfig));
+            closeSettingsModal(); render();
+            if (cloudConfig.token && cloudConfig.gistId) { if (!prevToken || !prevGist) await pullFromCloud(); else await pushToCloud(); }
+        }
 
-    function saveSettings(syncNow) {
-        localStorage.setItem('rostics_rest', restInput.value); localStorage.setItem('rostics_rate', rateInput.value);
-        localStorage.setItem('rostics_lunch', lunchInput.value); localStorage.setItem('rostics_tax', taxCheck.checked);
-        render();
-        if (syncNow) pushToCloud();
-    }
-    restInput.addEventListener('change', () => saveSettings(true));
-    rateInput.addEventListener('change', () => saveSettings(true));
-    lunchInput.addEventListener('change', () => saveSettings(true));
-    function switchTab(tab) {
-        document.getElementById('viewAdd').classList.toggle('hidden', tab !== 'add');
-        document.getElementById('viewSchedule').classList.toggle('hidden', tab !== 'schedule');
-        document.getElementById('tabAdd').classList.toggle('active', tab === 'add');
-        document.getElementById('tabSchedule').classList.toggle('active', tab === 'schedule');
-        if (tab === 'schedule') render();
-    }
+        function calcMonthlyBonus(totalHours, totalGrossMoney) {
+            if (!bonusConfig.enabled || !bonusConfig.tiers.length) return 0;
+            let matched = null; for (let t of bonusConfig.tiers) { if (totalHours >= t.hours) matched = t; }
+            if (!matched) return 0;
+            if (bonusConfig.type === 'fixed') return matched.val;
+            if (bonusConfig.type === 'per_hour') return matched.val * totalHours;
+            if (bonusConfig.type === 'percent') return totalGrossMoney * (matched.val / 100);
+            return 0;
+        }
 
-    function isMinuteNight(mod, nStartMin, nEndMin) {
-        if (nStartMin === nEndMin) return false;
-        if (nStartMin < nEndMin) return mod >= nStartMin && mod < nEndMin;
-        return mod >= nStartMin || mod < nEndMin;
-    }
+        const restInput = document.getElementById('restaurantInput'), rateInput = document.getElementById('hourlyRate'), dateInput = document.getElementById('shiftDate'), lunchInput = document.getElementById('lunchMinutes'), taxCheck = document.getElementById('taxCheck'), monthFilter = document.getElementById('monthFilter');
+        dateInput.valueAsDate = new Date(); restInput.value = localStorage.getItem('rostics_rest') || ''; rateInput.value = localStorage.getItem('rostics_rate') || 315; lunchInput.value = localStorage.getItem('rostics_lunch') || 30;
+        if (localStorage.getItem('rostics_tax') !== null) taxCheck.checked = localStorage.getItem('rostics_tax') === 'true';
 
-    function calculateShiftDetails(startStr, endStr, lunchMins) {
-        const [sh, sm] = startStr.split(':').map(Number), [eh, em] = endStr.split(':').map(Number);
-        let startMin = sh * 60 + sm, endMin = eh * 60 + em;
-        if (endMin <= startMin) endMin += 24 * 60;
-        let totalMins = endMin - startMin;
-        if (totalMins <= lunchMins) return null;
+        function saveSettings(syncNow) { localStorage.setItem('rostics_rest', restInput.value); localStorage.setItem('rostics_rate', rateInput.value); localStorage.setItem('rostics_lunch', lunchInput.value); localStorage.setItem('rostics_tax', taxCheck.checked); render(); if (syncNow) pushToCloud(); }
+        restInput.addEventListener('change', () => saveSettings(true)); rateInput.addEventListener('change', () => saveSettings(true)); lunchInput.addEventListener('change', () => saveSettings(true));
 
-        const [nsh, nsm] = nightConfig.start.split(':').map(Number), [neh, nem] = nightConfig.end.split(':').map(Number);
-        const nStartMin = nsh * 60 + nsm, nEndMin = neh * 60 + nem;
+        function switchTab(tab) {
+            document.getElementById('viewAdd').classList.toggle('hidden', tab !== 'add'); document.getElementById('viewSchedule').classList.toggle('hidden', tab !== 'schedule');
+            document.getElementById('tabAdd').classList.toggle('active', tab === 'add'); document.getElementById('tabSchedule').classList.toggle('active', tab === 'schedule');
+            if (tab === 'schedule') render();
+        }
+        function isMinuteNight(mod, nStartMin, nEndMin) { if (nStartMin === nEndMin) return false; if (nStartMin < nEndMin) return mod >= nStartMin && mod < nEndMin; return mod >= nStartMin || mod < nEndMin; }
 
-        let nightMins = 0;
-        for (let m = startMin; m < endMin; m++) { if (isMinuteNight(m % 1440, nStartMin, nEndMin)) nightMins++; }
-        let dayMins = totalMins - nightMins;
-        if (dayMins >= lunchMins) dayMins -= lunchMins;
-        else { let rem = lunchMins - dayMins; dayMins = 0; nightMins = Math.max(0, nightMins - rem); }
+        function calculateShiftDetails(startStr, endStr, lunchMins) {
+            const [sh, sm] = startStr.split(':').map(Number), [eh, em] = endStr.split(':').map(Number);
+            let startMin = sh * 60 + sm, endMin = eh * 60 + em; if (endMin <= startMin) endMin += 24 * 60;
+            let totalMins = endMin - startMin; if (totalMins <= lunchMins) return null;
+            const [nsh, nsm] = nightConfig.start.split(':').map(Number), [neh, nem] = nightConfig.end.split(':').map(Number);
+            const nStartMin = nsh * 60 + nsm, nEndMin = neh * 60 + nem;
+            let nightMins = 0; for (let m = startMin; m < endMin; m++) { if (isMinuteNight(m % 1440, nStartMin, nEndMin)) nightMins++; }
+            let dayMins = totalMins - nightMins;
+            if (dayMins >= lunchMins) dayMins -= lunchMins; else { let rem = lunchMins - dayMins; dayMins = 0; nightMins = Math.max(0, nightMins - rem); }
+            return { totalHours: +((dayMins + nightMins) / 60).toFixed(2), dayHours: +(dayMins / 60).toFixed(2), nightHours: +(nightMins / 60).toFixed(2) };
+        }
 
-        return { totalHours: +((dayMins + nightMins) / 60).toFixed(2), dayHours: +(dayMins / 60).toFixed(2), nightHours: +(nightMins / 60).toFixed(2) };
-    }
+        function addShift() {
+            const restaurant = restInput.value.trim() || 'Ростикс', date = dateInput.value, rate = parseFloat(rateInput.value), startTime = document.getElementById('startTime').value, endTime = document.getElementById('endTime').value, lunch = parseInt(lunchInput.value) || 0;
+            if (!date || !rate || !startTime || !endTime) return alert('Заполни дату, ставку и время работы!');
+            const calc = calculateShiftDetails(startTime, endTime, lunch); if (!calc) return alert('Время смены меньше времени обеда!');
+            const baseGross = calc.totalHours * rate, nightBonusGross = calc.nightHours * rate * (nightConfig.percent / 100);
+            shifts.push({ id: Date.now(), restaurant, date, startTime, endTime, totalHours: calc.totalHours, nightHours: calc.nightHours, grossMoney: baseGross + nightBonusGross, baseGross, nightBonusGross, rate, lunch });
+            shifts.sort((a, b) => new Date(b.date) - new Date(a.date)); localStorage.setItem('rostics_shifts_v2', JSON.stringify(shifts));
+            updateMonthOptions(); switchTab('schedule'); pushToCloud();
+        }
 
-    function addShift() {
-        const restaurant = restInput.value.trim() || 'Ростикс', date = dateInput.value, rate = parseFloat(rateInput.value);
-        const startTime = document.getElementById('startTime').value, endTime = document.getElementById('endTime').value, lunch = parseInt(lunchInput.value) || 0;
-        if (!date || !rate || !startTime || !endTime) return alert('Заполни дату, ставку и время работы!');
-        const calc = calculateShiftDetails(startTime, endTime, lunch);
-        if (!calc) return alert('Время смены меньше времени обеда!');
+        function openEditModal(id) {
+            const s = shifts.find(item => item.id === id); if (!s) return;
+            const { rate, lunch } = getShiftRateAndLunch(s, nightConfig.percent);
+            document.getElementById('editShiftId').value = s.id; document.getElementById('editRest').value = s.restaurant; document.getElementById('editDate').value = s.date;
+            document.getElementById('editRate').value = rate; document.getElementById('editStart').value = s.startTime; document.getElementById('editEnd').value = s.endTime; document.getElementById('editLunch').value = lunch;
+            document.getElementById('editShiftModal').classList.remove('hidden');
+        }
+        function closeEditModal() { document.getElementById('editShiftModal').classList.add('hidden'); }
 
-        const baseGross = calc.totalHours * rate;
-        const nightBonusGross = calc.nightHours * rate * (nightConfig.percent / 100);
-        const grossMoney = baseGross + nightBonusGross;
-        shifts.push({ id: Date.now(), restaurant, date, startTime, endTime, totalHours: calc.totalHours, nightHours: calc.nightHours, grossMoney, baseGross, nightBonusGross, rate, lunch });
-        shifts.sort((a, b) => new Date(b.date) - new Date(a.date));
-        localStorage.setItem('rostics_shifts_v2', JSON.stringify(shifts));
-        updateMonthOptions();
-        switchTab('schedule');
-        pushToCloud();
-    }
+        function saveEditedShift() {
+            const id = Number(document.getElementById('editShiftId').value), idx = shifts.findIndex(item => item.id === id); if (idx === -1) return;
+            const restaurant = document.getElementById('editRest').value.trim() || 'Ростикс', date = document.getElementById('editDate').value, rate = parseFloat(document.getElementById('editRate').value), startTime = document.getElementById('editStart').value, endTime = document.getElementById('editEnd').value, lunch = parseInt(document.getElementById('editLunch').value) || 0;
+            if (!date || !rate || !startTime || !endTime) return alert('Заполни дату, ставку и время работы!');
+            const calc = calculateShiftDetails(startTime, endTime, lunch); if (!calc) return alert('Время смены меньше времени обеда!');
+            const baseGross = calc.totalHours * rate, nightBonusGross = calc.nightHours * rate * (nightConfig.percent / 100);
+            shifts[idx] = { ...shifts[idx], restaurant, date, startTime, endTime, totalHours: calc.totalHours, nightHours: calc.nightHours, grossMoney: baseGross + nightBonusGross, baseGross, nightBonusGross, rate, lunch };
+            shifts.sort((a, b) => new Date(b.date) - new Date(a.date)); localStorage.setItem('rostics_shifts_v2', JSON.stringify(shifts));
+            closeEditModal(); updateMonthOptions(); render(); pushToCloud();
+        }
 
-    function deleteShift(id) {
-        if (!confirm('Удалить эту смену?')) return;
-        shifts = shifts.filter(s => s.id !== id);
-        localStorage.setItem('rostics_shifts_v2', JSON.stringify(shifts));
-        updateMonthOptions();
-        render();
-        pushToCloud();
-    }
+        function deleteShift(id, event) { if (event) event.stopPropagation(); if (!confirm('Удалить эту смену?')) return; shifts = shifts.filter(s => s.id !== id); localStorage.setItem('rostics_shifts_v2', JSON.stringify(shifts)); updateMonthOptions(); render(); pushToCloud(); }
 
-    function updateMonthOptions() {
-        const currentSelected = monthFilter.value, months = new Set(), now = new Date();
-        months.add(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`);
-        shifts.forEach(s => months.add(s.date.slice(0, 7)));
+        function updateMonthOptions() {
+            const currentSelected = monthFilter.value, months = new Set(), now = new Date();
+            months.add(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`); shifts.forEach(s => months.add(s.date.slice(0, 7)));
+            const monthNames = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+            monthFilter.innerHTML = '';
+            Array.from(months).sort().reverse().forEach(m => { const [y, mon] = m.split('-'), opt = document.createElement('option'); opt.value = m; opt.innerText = `${monthNames[parseInt(mon) - 1]} ${y}`; monthFilter.appendChild(opt); });
+            if (currentSelected && Array.from(months).includes(currentSelected)) monthFilter.value = currentSelected;
+        }
 
-        const monthNames = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
-        monthFilter.innerHTML = '';
-        Array.from(months).sort().reverse().forEach(m => {
-            const [y, mon] = m.split('-'), opt = document.createElement('option');
-            opt.value = m; opt.innerText = `${monthNames[parseInt(mon) - 1]} ${y}`;
-            monthFilter.appendChild(opt);
-        });
-        if (currentSelected && Array.from(months).includes(currentSelected)) monthFilter.value = currentSelected;
-    }
+        function getMonthNameGen(yearMonth, offset) { const names = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря']; return names[(parseInt(yearMonth.split('-')[1]) - 1 + offset) % 12]; }
 
-    function getMonthNameGen(yearMonth, offset) {
-        const names = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
-        return names[(parseInt(yearMonth.split('-')[1]) - 1 + offset) % 12];
-    }
+        function getShiftParts(s) {
+            const mult = 1 + (nightConfig.percent / 100), oldDayH = Math.max(0, s.totalHours - (s.nightHours || 0)), effH = oldDayH + ((s.nightHours || 0) * mult);
+            const rate = s.rate || (effH > 0 ? Math.round(s.grossMoney / effH) : 315), base = s.baseGross !== undefined ? s.baseGross : (s.totalHours * rate), nBonus = s.nightBonusGross !== undefined ? s.nightBonusGross : Math.max(0, s.grossMoney - base);
+            return { base, nBonus, full: base + nBonus };
+        }
 
-    function getShiftParts(s) {
-        const mult = 1 + (nightConfig.percent / 100);
-        const oldDayH = Math.max(0, s.totalHours - (s.nightHours || 0));
-        const effH = oldDayH + ((s.nightHours || 0) * mult);
-        const rate = s.rate || (effH > 0 ? Math.round(s.grossMoney / effH) : 315);
-        const base = s.baseGross !== undefined ? s.baseGross : (s.totalHours * rate);
-        const nBonus = s.nightBonusGross !== undefined ? s.nightBonusGross : Math.max(0, s.grossMoney - base);
-        return { base, nBonus, full: base + nBonus };
-    }
+        function render() {
+            const selectedMonth = monthFilter.value, applyTax = taxCheck.checked, isNightSep = !!nightConfig.separate, tbody = document.getElementById('scheduleBody'), payoutsContainer = document.getElementById('payoutsContainer');
+            tbody.innerHTML = '';
+            let totalH = 0, totalGrossAll = 0, totalNightBonusGross = 0, part1 = 0, part2 = 0, part3 = 0;
+            const filteredShifts = shifts.filter(s => s.date.startsWith(selectedMonth));
+            if (filteredShifts.length === 0) tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#94a3b8; padding:20px;">За этот месяц смен пока нет</td></tr>';
 
-    function render() {
-        const selectedMonth = monthFilter.value, applyTax = taxCheck.checked, isNightSep = !!nightConfig.separate;
-        const tbody = document.getElementById('scheduleBody'), payoutsContainer = document.getElementById('payoutsContainer');
-        tbody.innerHTML = '';
+            filteredShifts.forEach(s => {
+                const sp = getShiftParts(s), shiftGross = isNightSep ? sp.base : sp.full, finalMoney = Math.round(applyTax ? shiftGross * 0.87 : shiftGross), dayOfMonth = parseInt(s.date.split('-')[2]);
+                totalH += s.totalHours; totalGrossAll += sp.full; totalNightBonusGross += sp.nBonus;
+                if (selectedMonth === '2026-12') { if (dayOfMonth <= 15) part1 += finalMoney; else if (dayOfMonth <= 25) part2 += finalMoney; else part3 += finalMoney; } else { if (dayOfMonth <= 15) part1 += finalMoney; else part2 += finalMoney; }
+                const formattedDate = s.date.split('-').reverse().slice(0, 2).join('.'), nightBadge = s.nightHours > 0 ? `<div class="night-tag">🌙 Ночь: ${s.nightHours} ч</div>` : '';
+                const tr = document.createElement('tr'); tr.className = 'shift-row'; tr.onclick = () => openEditModal(s.id);
+                tr.innerHTML = `<td><span class="rest-badge">${s.restaurant}</span></td><td><b>${formattedDate}</b><span class="time-badge">${s.startTime}–${s.endTime}</span>${nightBadge}</td><td>${s.totalHours} ч</td><td class="money-cell">${finalMoney.toLocaleString('ru-RU')} ₽</td><td><button class="del-btn" onclick="deleteShift(${s.id}, event)">✕</button></td>`;
+                tbody.appendChild(tr);
+            });
 
-        let totalH = 0, totalGrossAll = 0, totalNightBonusGross = 0, part1 = 0, part2 = 0, part3 = 0;
-        const filteredShifts = shifts.filter(s => s.date.startsWith(selectedMonth));
+            const rawBonus = calcMonthlyBonus(totalH, totalGrossAll), netBonus = Math.round(applyTax ? rawBonus * 0.87 : rawBonus), netNightBonus = isNightSep ? Math.round(applyTax ? totalNightBonusGross * 0.87 : totalNightBonusGross) : 0;
+            const bonusTag = netBonus > 0 ? `<span class="bonus-pill">+премия ${netBonus.toLocaleString('ru-RU')} ₽</span>` : '', nightTag = netNightBonus > 0 ? `<span class="night-pill">+ночные ${netNightBonus.toLocaleString('ru-RU')} ₽</span>` : '', extra7th = netBonus + netNightBonus;
 
-        if (filteredShifts.length === 0) tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#94a3b8; padding:20px;">За этот месяц смен пока нет</td></tr>';
-
-        filteredShifts.forEach(s => {
-            const sp = getShiftParts(s);
-            const shiftGross = isNightSep ? sp.base : sp.full;
-            const finalMoney = Math.round(applyTax ? shiftGross * 0.87 : shiftGross);
-            const dayOfMonth = parseInt(s.date.split('-')[2]);
-
-            totalH += s.totalHours;
-            totalGrossAll += sp.full;
-            totalNightBonusGross += sp.nBonus;
+            document.getElementById('totalHours').innerText = +totalH.toFixed(2) + ' ч';
+            document.getElementById('totalMoney').innerText = (part1 + part2 + part3 + extra7th).toLocaleString('ru-RU') + ' ₽';
 
             if (selectedMonth === '2026-12') {
-                if (dayOfMonth <= 15) part1 += finalMoney;
-                else if (dayOfMonth <= 25) part2 += finalMoney;
-                else part3 += finalMoney;
+                payoutsContainer.innerHTML = `<div class="payout-line"><span>22 декабря <span class="payout-date">за 1–15 дек</span></span><b>${part1.toLocaleString('ru-RU')} ₽</b></div><div class="payout-line"><span>30 декабря <span class="payout-date">за 16–25 дек</span></span><b>${part2.toLocaleString('ru-RU')} ₽</b></div><div class="payout-line"><span>11 января ${bonusTag}${nightTag}<span class="payout-date">за 26–31 дек</span></span><b>${(part3 + extra7th).toLocaleString('ru-RU')} ₽</b></div>`;
             } else {
-                if (dayOfMonth <= 15) part1 += finalMoney;
-                else part2 += finalMoney;
+                payoutsContainer.innerHTML = `<div class="payout-line"><span>Аванс (22 ${getMonthNameGen(selectedMonth, 0)}) <span class="payout-date">за 1–15 число</span></span><b>${part1.toLocaleString('ru-RU')} ₽</b></div><div class="payout-line"><span>Зарплата (7 ${getMonthNameGen(selectedMonth, 1)}) ${bonusTag}${nightTag}<span class="payout-date">за 16–31 число</span></span><b>${(part2 + extra7th).toLocaleString('ru-RU')} ₽</b></div>`;
             }
-
-            const formattedDate = s.date.split('-').reverse().slice(0, 2).join('.');
-            const nightBadge = s.nightHours > 0 ? `<div class="night-tag">🌙 Ночь: ${s.nightHours} ч</div>` : '';
-            const tr = document.createElement('tr');
-            tr.innerHTML = `<td><span class="rest-badge">${s.restaurant}</span></td><td><b>${formattedDate}</b><span class="time-badge">${s.startTime}–${s.endTime}</span>${nightBadge}</td><td>${s.totalHours} ч</td><td class="money-cell">${finalMoney.toLocaleString('ru-RU')} ₽</td><td><button class="del-btn" onclick="deleteShift(${s.id})">✕</button></td>`;
-            tbody.appendChild(tr);
-        });
-
-        const rawBonus = calcMonthlyBonus(totalH, totalGrossAll);
-        const netBonus = Math.round(applyTax ? rawBonus * 0.87 : rawBonus);
-        const netNightBonus = isNightSep ? Math.round(applyTax ? totalNightBonusGross * 0.87 : totalNightBonusGross) : 0;
-
-        const bonusTag = netBonus > 0 ? `<span class="bonus-pill">+премия ${netBonus.toLocaleString('ru-RU')} ₽</span>` : '';
-        const nightTag = netNightBonus > 0 ? `<span class="night-pill">+ночные ${netNightBonus.toLocaleString('ru-RU')} ₽</span>` : '';
-        const extra7th = netBonus + netNightBonus;
-
-        document.getElementById('totalHours').innerText = +totalH.toFixed(2) + ' ч';
-        document.getElementById('totalMoney').innerText = (part1 + part2 + part3 + extra7th).toLocaleString('ru-RU') + ' ₽';
-
-        if (selectedMonth === '2026-12') {
-            payoutsContainer.innerHTML = `<div class="payout-line"><span>22 декабря <span class="payout-date">за 1–15 дек</span></span><b>${part1.toLocaleString('ru-RU')} ₽</b></div><div class="payout-line"><span>30 декабря <span class="payout-date">за 16–25 дек</span></span><b>${part2.toLocaleString('ru-RU')} ₽</b></div><div class="payout-line"><span>11 января ${bonusTag}${nightTag}<span class="payout-date">за 26–31 дек</span></span><b>${(part3 + extra7th).toLocaleString('ru-RU')} ₽</b></div>`;
-        } else {
-            payoutsContainer.innerHTML = `<div class="payout-line"><span>Аванс (22 ${getMonthNameGen(selectedMonth, 0)}) <span class="payout-date">за 1–15 число</span></span><b>${part1.toLocaleString('ru-RU')} ₽</b></div><div class="payout-line"><span>Зарплата (7 ${getMonthNameGen(selectedMonth, 1)}) ${bonusTag}${nightTag}<span class="payout-date">за 16–31 число</span></span><b>${(part2 + extra7th).toLocaleString('ru-RU')} ₽</b></div>`;
         }
-    }
 
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) pullFromCloud(); });
-    window.addEventListener('focus', () => pullFromCloud());
-
-    updateMonthOptions();
-    render();
-    pullFromCloud();
-</script>
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) pullFromCloud(); });
+        window.addEventListener('focus', () => pullFromCloud());
+        updateMonthOptions(); render(); pullFromCloud();
+    </script>
 </body>
 </html>
