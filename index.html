@@ -6,7 +6,7 @@
     <title>Мои смены — Ростикс</title>
     <style>
         :root { --red: #e4002b; --red-light: #ff1a45; --red-dark: #b80022; --bg: #f4f4f6; --card: #ffffff; --text: #222222; --gray: #666666; --border: #e2e8f0; --input-bg: #ffffff; --money: #16a34a; --night-bg: #1e293b; --night-text: #f8fafc; --night-border: transparent; --del-bg: #fee2e2; --del-text: #dc2626; --del-border: transparent; --th-color: #666666; }
-        body.ny { --red: #7f1d28; --red-light: #9e2a38; --red-dark: #4c0d15; --bg: #070a11; --card: rgba(19, 27, 44, 0.92); --text: #f1f5f9; --gray: #94a3b8; --border: #243044; --input-bg: #0c121e; --money: #6ee7b7; --night-bg: #1e293b; --night-text: #7dd3fc; --night-border: rgba(56, 189, 248, 0.3); --del-bg: rgba(159, 18, 57, 0.2); --del-text: #fda4af; --del-border: rgba(253, 164, 175, 0.25); --th-color: #fbbf24; }
+        body.ny { --red: #7f1d28; --red-light: #9e2a38; --red-dark: #4c0d15; --bg: #070a11; --card: rgba(19, 27, 44, 0.94); --text: #f1f5f9; --gray: #94a3b8; --border: #243044; --input-bg: #0c121e; --money: #6ee7b7; --night-bg: #1e293b; --night-text: #7dd3fc; --night-border: rgba(56, 189, 248, 0.3); --del-bg: rgba(159, 18, 57, 0.2); --del-text: #fda4af; --del-border: rgba(253, 164, 175, 0.25); --th-color: #fbbf24; }
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 16px 14px 75px; min-height: 100vh; position: relative; overflow-x: hidden; transition: background 0.3s, color 0.3s; }
         body.ny { background: radial-gradient(circle at top, #152038 0%, #070a11 100%); padding-top: 28px; }
         #snowCanvas, .garland { display: none; }
@@ -61,9 +61,12 @@
         .settings-fab:active { transform: scale(0.92); }
         .modal-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); backdrop-filter: blur(4px); z-index: 30; display: flex; align-items: center; justify-content: center; padding: 16px; }
         .modal-card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 18px; width: 100%; max-width: 440px; max-height: 85vh; overflow-y: auto; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); }
-        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
         .modal-header h2 { margin: 0; font-size: 17px; }
         .close-modal { background: none; border: none; color: var(--gray); font-size: 22px; cursor: pointer; padding: 0 4px; }
+        .modal-tabs { display: flex; gap: 6px; margin-bottom: 14px; background: var(--input-bg); padding: 4px; border-radius: 10px; border: 1px solid var(--border); }
+        .m-tab { flex: 1; padding: 8px; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; background: transparent; color: var(--gray); cursor: pointer; }
+        .m-tab.active { background: var(--red); color: #fff; }
         .tier-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
         .tier-row input { padding: 8px; font-size: 14px; }
         .btn-sec { width: 100%; background: transparent; border: 1px dashed var(--gray); color: var(--text); padding: 10px; border-radius: 10px; font-size: 13px; cursor: pointer; margin-bottom: 14px; }
@@ -120,34 +123,65 @@
         </div>
     </div>
 </div>
+<button class="settings-fab" onclick="openSettingsModal()" title="Настройки">⚙️</button>
 
-<button class="settings-fab" onclick="openBonusModal()" title="Настройка премии">⚙️</button>
-
-<div id="bonusModal" class="modal-overlay hidden" onclick="if(event.target===this)closeBonusModal()">
+<div id="settingsModal" class="modal-overlay hidden" onclick="if(event.target===this)closeSettingsModal()">
     <div class="modal-card">
         <div class="modal-header">
-            <h2>⚙️ Настройка премии (на 7-е число)</h2>
-            <button class="close-modal" onclick="closeBonusModal()">✕</button>
+            <h2>⚙️ Настройки расчётов</h2>
+            <button class="close-modal" onclick="closeSettingsModal()">✕</button>
         </div>
-        <label class="checkbox-row">
-            <input type="checkbox" id="bonusEnabled"> Учитывать премию за часы
-        </label>
-        <div class="row">
-            <div class="col">
-                <label>Тип расчёта премии</label>
-                <select id="bonusType" class="form-select" onchange="renderTierInputs()">
-                    <option value="fixed">Фиксированная сумма (₽)</option>
-                    <option value="per_hour">Доплата за каждый час (+₽/ч)</option>
-                    <option value="percent">Процент от заработка за месяц (%)</option>
-                </select>
+
+        <div class="modal-tabs">
+            <button class="m-tab active" id="mTabBonus" onclick="switchModalTab('bonus')">🏆 Премия</button>
+            <button class="m-tab" id="mTabNight" onclick="switchModalTab('night')">🌙 Ночные</button>
+        </div>
+
+        <div id="panelBonus">
+            <label class="checkbox-row">
+                <input type="checkbox" id="bonusEnabled"> Учитывать премию за часы (на 7-е число)
+            </label>
+            <div class="row">
+                <div class="col">
+                    <label>Тип расчёта премии</label>
+                    <select id="bonusType" class="form-select" onchange="renderTierInputs()">
+                        <option value="fixed">Фиксированная сумма (₽)</option>
+                        <option value="per_hour">Доплата за каждый час (+₽/ч)</option>
+                        <option value="percent">Процент от заработка за месяц (%)</option>
+                    </select>
+                </div>
+            </div>
+            <label style="margin-bottom:8px;">Пороги выработки за месяц (сработает максимальный):</label>
+            <div id="tiersContainer"></div>
+            <button class="btn-sec" onclick="addTierRow()">+ Добавить порог часов</button>
+        </div>
+
+        <div id="panelNight" class="hidden">
+            <div class="row">
+                <div class="col">
+                    <label>Доплата за ночные часы (%)</label>
+                    <input type="number" id="nightBonusPct" placeholder="30">
+                </div>
+            </div>
+            <div class="row">
+                <div class="col">
+                    <label>Начало ночного времени</label>
+                    <input type="time" id="nightStart" value="22:00">
+                </div>
+                <div class="col">
+                    <label>Конец ночного времени</label>
+                    <input type="time" id="nightEnd" value="06:00">
+                </div>
+            </div>
+            <div style="font-size:12px; color:var(--gray); margin-bottom:14px;">
+                Новые параметры применятся при добавлении следующих смен. Если поставить доплату 0%, ночные считаться не будут.
             </div>
         </div>
-        <label style="margin-bottom:8px;">Пороги выработки за месяц (сработает максимальный достигнутый):</label>
-        <div id="tiersContainer"></div>
-        <button class="btn-sec" onclick="addTierRow()">+ Добавить порог часов</button>
-        <button class="btn-add" onclick="saveBonusConfig()">Сохранить настройки</button>
+
+        <button class="btn-add" onclick="saveAllSettings()">Сохранить настройки</button>
     </div>
 </div>
+
 <script>
     let isNY = localStorage.getItem('rostics_ny_theme') !== 'false';
     function applyTheme() {
@@ -161,7 +195,6 @@
         applyTheme();
     }
     applyTheme();
-
     const garlandBox = document.getElementById('garlandBox');
     const bulbCount = Math.max(12, Math.floor(window.innerWidth / 38));
     for (let i = 0; i < bulbCount; i++) {
@@ -206,15 +239,31 @@
         tiers: [{ hours: 120, val: 2000 }, { hours: 160, val: 4000 }]
     };
 
-    function openBonusModal() {
+    let nightConfig = JSON.parse(localStorage.getItem('rostics_night_cfg')) || {
+        percent: 30,
+        start: '22:00',
+        end: '06:00'
+    };
+
+    function switchModalTab(tab) {
+        document.getElementById('panelBonus').classList.toggle('hidden', tab !== 'bonus');
+        document.getElementById('panelNight').classList.toggle('hidden', tab !== 'night');
+        document.getElementById('mTabBonus').classList.toggle('active', tab === 'bonus');
+        document.getElementById('mTabNight').classList.toggle('active', tab === 'night');
+    }
+
+    function openSettingsModal() {
         document.getElementById('bonusEnabled').checked = bonusConfig.enabled;
         document.getElementById('bonusType').value = bonusConfig.type;
         renderTierInputs();
-        document.getElementById('bonusModal').classList.remove('hidden');
+        document.getElementById('nightBonusPct').value = nightConfig.percent;
+        document.getElementById('nightStart').value = nightConfig.start;
+        document.getElementById('nightEnd').value = nightConfig.end;
+        document.getElementById('settingsModal').classList.remove('hidden');
     }
 
-    function closeBonusModal() {
-        document.getElementById('bonusModal').classList.add('hidden');
+    function closeSettingsModal() {
+        document.getElementById('settingsModal').classList.add('hidden');
     }
 
     function renderTierInputs() {
@@ -251,13 +300,21 @@
         });
         bonusConfig.tiers = arr;
     }
-    function saveBonusConfig() {
+
+    function saveAllSettings() {
         syncTiersFromDOM();
         bonusConfig.enabled = document.getElementById('bonusEnabled').checked;
         bonusConfig.type = document.getElementById('bonusType').value;
         bonusConfig.tiers.sort((a, b) => a.hours - b.hours);
         localStorage.setItem('rostics_bonus_cfg', JSON.stringify(bonusConfig));
-        closeBonusModal();
+
+        const pct = parseFloat(document.getElementById('nightBonusPct').value);
+        nightConfig.percent = isNaN(pct) ? 30 : pct;
+        nightConfig.start = document.getElementById('nightStart').value || '22:00';
+        nightConfig.end = document.getElementById('nightEnd').value || '06:00';
+        localStorage.setItem('rostics_night_cfg', JSON.stringify(nightConfig));
+
+        closeSettingsModal();
         render();
     }
 
@@ -273,7 +330,6 @@
         if (bonusConfig.type === 'percent') return totalGrossMoney * (matched.val / 100);
         return 0;
     }
-
     let shifts = JSON.parse(localStorage.getItem('rostics_shifts_v2')) || [];
     const restInput = document.getElementById('restaurantInput');
     const rateInput = document.getElementById('hourlyRate');
@@ -308,6 +364,12 @@
         if (tab === 'schedule') render();
     }
 
+    function isMinuteNight(mod, nStartMin, nEndMin) {
+        if (nStartMin === nEndMin) return false;
+        if (nStartMin < nEndMin) return mod >= nStartMin && mod < nEndMin;
+        return mod >= nStartMin || mod < nEndMin;
+    }
+
     function calculateShiftDetails(startStr, endStr, lunchMins) {
         const [sh, sm] = startStr.split(':').map(Number);
         const [eh, em] = endStr.split(':').map(Number);
@@ -316,10 +378,13 @@
         let totalMins = endMin - startMin;
         if (totalMins <= lunchMins) return null;
 
+        const [nsh, nsm] = nightConfig.start.split(':').map(Number);
+        const [neh, nem] = nightConfig.end.split(':').map(Number);
+        const nStartMin = nsh * 60 + nsm, nEndMin = neh * 60 + nem;
+
         let nightMins = 0;
         for (let m = startMin; m < endMin; m++) {
-            let minuteOfDay = m % (24 * 60);
-            if (minuteOfDay >= 22 * 60 || minuteOfDay < 6 * 60) nightMins++;
+            if (isMinuteNight(m % 1440, nStartMin, nEndMin)) nightMins++;
         }
         let dayMins = totalMins - nightMins;
         if (dayMins >= lunchMins) dayMins -= lunchMins;
@@ -338,7 +403,8 @@
         const calc = calculateShiftDetails(startTime, endTime, lunch);
         if (!calc) return alert('Время смены меньше времени обеда!');
 
-        const grossMoney = (calc.dayHours * rate) + (calc.nightHours * rate * 1.3);
+        const nightMult = 1 + (nightConfig.percent / 100);
+        const grossMoney = (calc.dayHours * rate) + (calc.nightHours * rate * nightMult);
         shifts.push({ id: Date.now(), restaurant, date, startTime, endTime, totalHours: calc.totalHours, nightHours: calc.nightHours, grossMoney });
         shifts.sort((a, b) => new Date(b.date) - new Date(a.date));
         localStorage.setItem('rostics_shifts_v2', JSON.stringify(shifts));
