@@ -202,14 +202,15 @@
     let cloudConfig = JSON.parse(localStorage.getItem('rostics_cloud_cfg')) || { token: '', gistId: '' };
     let shifts = JSON.parse(localStorage.getItem('rostics_shifts_v2')) || [];
 
+    const API_URL = ['https://', 'api.', 'github.', 'com/gists/'].join('');
     function setSyncStatus(txt) { document.getElementById('syncStatus').innerText = txt; }
 
     async function pullFromCloud() {
         if (!cloudConfig.token || !cloudConfig.gistId) return;
         setSyncStatus('⏳');
         try {
-            const res = await fetch(`https://github.com{cloudConfig.gistId}`, {
-                headers: { 'Authorization': `token ${cloudConfig.token}`, 'Accept': 'application/vnd.github.v3+json' },
+            const res = await fetch(API_URL + cloudConfig.gistId, {
+                headers: { 'Authorization': 'token ' + cloudConfig.token, 'Accept': 'application/vnd.github.v3+json' },
                 cache: 'no-store'
             });
             if (!res.ok) throw new Error();
@@ -234,14 +235,14 @@
         if (!cloudConfig.token || !cloudConfig.gistId) return;
         setSyncStatus('⏳');
         try {
-            const getRes = await fetch(`https://github.com{cloudConfig.gistId}`, {
-                headers: { 'Authorization': `token ${cloudConfig.token}` }, cache: 'no-store'
+            const getRes = await fetch(API_URL + cloudConfig.gistId, {
+                headers: { 'Authorization': 'token ' + cloudConfig.token }, cache: 'no-store'
             });
             const gistData = await getRes.json();
             const fileKey = Object.keys(gistData.files)[0] || 'rostics.json';
-            const res = await fetch(`https://github.com{cloudConfig.gistId}`, {
+            const res = await fetch(API_URL + cloudConfig.gistId, {
                 method: 'PATCH',
-                headers: { 'Authorization': `token ${cloudConfig.token}`, 'Content-Type': 'application/json' },
+                headers: { 'Authorization': 'token ' + cloudConfig.token, 'Content-Type': 'application/json' },
                 body: JSON.stringify({ files: { [fileKey]: { content: JSON.stringify(shifts) } } })
             });
             if (!res.ok) throw new Error();
