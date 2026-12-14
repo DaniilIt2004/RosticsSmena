@@ -110,7 +110,7 @@
         <div class="row">
             <div class="col"><label>Обед (минут)</label><input type="number" id="lunchMinutes" value="30" step="15"></div>
         </div>
-        <label class="checkbox-row"><input type="checkbox" id="taxCheck" checked onchange="saveSettings()"> Вычитать налог 13% (НДФЛ)</label>
+        <label class="checkbox-row"><input type="checkbox" id="taxCheck" checked onchange="saveSettings(true)"> Вычитать налог 13% (НДФЛ)</label>
         <button class="btn-add" onclick="addShift()">Сохранить смену</button>
     </div>
 
@@ -203,10 +203,40 @@
     let shifts = JSON.parse(localStorage.getItem('rostics_shifts_v2')) || [];
 
     const API_URL = ['https://', 'api.', 'github.', 'com/gists/'].join('');
+    let isSyncing = false;
     function setSyncStatus(txt) { document.getElementById('syncStatus').innerText = txt; }
 
+    function applyCloudPayload(payload) {
+        if (Array.isArray(payload)) {
+            shifts = payload;
+            localStorage.setItem('rostics_shifts_v2', JSON.stringify(shifts));
+            return;
+        }
+        if (payload && typeof payload === 'object') {
+            if (Array.isArray(payload.shifts)) {
+                shifts = payload.shifts;
+                localStorage.setItem('rostics_shifts_v2', JSON.stringify(shifts));
+            }
+            if (payload.bonusConfig) {
+                bonusConfig = payload.bonusConfig;
+                localStorage.setItem('rostics_bonus_cfg', JSON.stringify(bonusConfig));
+            }
+            if (payload.nightConfig) {
+                nightConfig = payload.nightConfig;
+                localStorage.setItem('rostics_night_cfg', JSON.stringify(nightConfig));
+            }
+            if (payload.prefs) {
+                if (payload.prefs.rest !== undefined) { restInput.value = payload.prefs.rest; localStorage.setItem('rostics_rest', payload.prefs.rest); }
+                if (payload.prefs.rate !== undefined) { rateInput.value = payload.prefs.rate; localStorage.setItem('rostics_rate', payload.prefs.rate); }
+                if (payload.prefs.lunch !== undefined) { lunchInput.value = payload.prefs.lunch; localStorage.setItem('rostics_lunch', payload.prefs.lunch); }
+                if (payload.prefs.tax !== undefined) { taxCheck.checked = payload.prefs.tax; localStorage.setItem('rostics_tax', payload.prefs.tax); }
+            }
+        }
+    }
+
     async function pullFromCloud() {
-        if (!cloudConfig.token || !cloudConfig.gistId) return;
+        if (!cloudConfig.token || !cloudConfig.gistId || isSyncing) return;
+        isSyncing = true;
         setSyncStatus('⏳');
         try {
             const res = await fetch(API_URL + cloudConfig.gistId, {
@@ -217,22 +247,24 @@
             const data = await res.json();
             const fileKey = Object.keys(data.files)[0];
             const remoteData = JSON.parse(data.files[fileKey].content || '[]');
-            if (Array.isArray(remoteData)) {
-                if (remoteData.length === 0 && shifts.length > 0) {
-                    await pushToCloud();
-                } else {
-                    shifts = remoteData;
-                    localStorage.setItem('rostics_shifts_v2', JSON.stringify(shifts));
-                    updateMonthOptions();
-                    render();
-                }
+            const isEmptyRemote = Array.isArray(remoteData) ? remoteData.length === 0 : (!remoteData.shifts || remoteData.shifts.length === 0);
+
+            if (isEmptyRemote && shifts.length > 0) {
+                isSyncing = false;
+                await pushToCloud();
+                return;
             }
+            applyCloudPayload(remoteData);
+            updateMonthOptions();
+            render();
             setSyncStatus('☁️');
         } catch (e) { setSyncStatus('⚠️'); }
+        isSyncing = false;
     }
 
     async function pushToCloud() {
         if (!cloudConfig.token || !cloudConfig.gistId) return;
+        isSyncing = true;
         setSyncStatus('⏳');
         try {
             const getRes = await fetch(API_URL + cloudConfig.gistId, {
@@ -240,14 +272,21 @@
             });
             const gistData = await getRes.json();
             const fileKey = Object.keys(gistData.files)[0] || 'rostics.json';
+            const fullPayload = {
+                shifts: shifts,
+                bonusConfig: bonusConfig,
+                nightConfig: nightConfig,
+                prefs: { rest: restInput.value, rate: rateInput.value, lunch: lunchInput.value, tax: taxCheck.checked }
+            };
             const res = await fetch(API_URL + cloudConfig.gistId, {
                 method: 'PATCH',
                 headers: { 'Authorization': 'token ' + cloudConfig.token, 'Content-Type': 'application/json' },
-                body: JSON.stringify({ files: { [fileKey]: { content: JSON.stringify(shifts) } } })
+                body: JSON.stringify({ files: { [fileKey]: { content: JSON.stringify(fullPayload) } } })
             });
             if (!res.ok) throw new Error();
             setSyncStatus('☁️');
         } catch (e) { setSyncStatus('⚠️'); }
+        isSyncing = false;
     }
 
     async function manualSync() {
@@ -303,7 +342,7 @@
         bonusConfig.tiers = arr;
     }
 
-    function saveAllSettings() {
+    async function saveAllSettings() {
         syncTiersFromDOM();
         bonusConfig.enabled = document.getElementById('bonusEnabled').checked;
         bonusConfig.type = document.getElementById('bonusType').value;
@@ -316,13 +355,17 @@
         nightConfig.end = document.getElementById('nightEnd').value || '06:00';
         localStorage.setItem('rostics_night_cfg', JSON.stringify(nightConfig));
 
+        const prevToken = cloudConfig.token, prevGist = cloudConfig.gistId;
         cloudConfig.token = document.getElementById('ghToken').value.trim();
         cloudConfig.gistId = document.getElementById('ghGistId').value.trim();
         localStorage.setItem('rostics_cloud_cfg', JSON.stringify(cloudConfig));
 
         closeSettingsModal();
         render();
-        pullFromCloud();
+        if (cloudConfig.token && cloudConfig.gistId) {
+            if (!prevToken || !prevGist) await pullFromCloud();
+            else await pushToCloud();
+        }
     }
     function calcMonthlyBonus(totalHours, totalGrossMoney) {
         if (!bonusConfig.enabled || !bonusConfig.tiers.length) return 0;
@@ -342,12 +385,15 @@
     lunchInput.value = localStorage.getItem('rostics_lunch') || 30;
     if (localStorage.getItem('rostics_tax') !== null) taxCheck.checked = localStorage.getItem('rostics_tax') === 'true';
 
-    function saveSettings() {
+    function saveSettings(syncNow) {
         localStorage.setItem('rostics_rest', restInput.value); localStorage.setItem('rostics_rate', rateInput.value);
         localStorage.setItem('rostics_lunch', lunchInput.value); localStorage.setItem('rostics_tax', taxCheck.checked);
         render();
+        if (syncNow) pushToCloud();
     }
-    restInput.addEventListener('change', saveSettings); rateInput.addEventListener('change', saveSettings); lunchInput.addEventListener('change', saveSettings);
+    restInput.addEventListener('change', () => saveSettings(true));
+    rateInput.addEventListener('change', () => saveSettings(true));
+    lunchInput.addEventListener('change', () => saveSettings(true));
 
     function switchTab(tab) {
         document.getElementById('viewAdd').classList.toggle('hidden', tab !== 'add');
@@ -472,6 +518,9 @@
             payoutsContainer.innerHTML = `<div class="payout-line"><span>Аванс (22 ${getMonthNameGen(selectedMonth, 0)}) <span class="payout-date">за 1–15 число</span></span><b>${part1.toLocaleString('ru-RU')} ₽</b></div><div class="payout-line"><span>Зарплата (7 ${getMonthNameGen(selectedMonth, 1)}) ${bonusTag}<span class="payout-date">за 16–31 число</span></span><b>${(part2 + netBonus).toLocaleString('ru-RU')} ₽</b></div>`;
         }
     }
+
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) pullFromCloud(); });
+    window.addEventListener('focus', () => pullFromCloud());
 
     updateMonthOptions();
     render();
